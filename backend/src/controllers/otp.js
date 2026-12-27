@@ -1,4 +1,4 @@
-import { requestOTP, verifyOTP } from "../services/otp.js";
+import { requestOTP, verifyOTP } from "../services/OTP.js";
 import { findOrCreateUser } from "../services/signUp.js";
 import {
   requestOTPSchema,
