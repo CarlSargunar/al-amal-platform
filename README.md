@@ -60,7 +60,7 @@ The full schema is in [backend/prisma/schema.prisma](backend/prisma/schema.prism
 
 All routes are under `/api`. Authenticated routes read the JWT from the `token` cookie, so browser calls need `credentials: "include"`.
 
-Everything needs a login except `health`, `otp`, `logout` and `patient/prosthetic`. The guards are in [backend/src/middlewares/authorize.js](backend/src/middlewares/authorize.js): role and status come from the database, not the token, and user and organization ids come from the session, not the request. No login returns `401`; someone else's data returns `403` or `404`.
+Everything needs a login except `health`, `otp`, `logout`, `patient/prosthetic` and `stripe/webhook`, which checks Stripe's signature instead. The guards are in [backend/src/middlewares/authorize.js](backend/src/middlewares/authorize.js): role and status come from the database, not the token, and user and organization ids come from the session, not the request. No login returns `401`; someone else's data returns `403` or `404`.
 
 | Prefix | Purpose |
 |--------|---------|
@@ -73,7 +73,8 @@ Everything needs a login except `health`, `otp`, `logout` and `patient/prostheti
 | `/api/prosthetics` | Inventory create / update / delete, granted and recent items |
 | `/api/requests` | Recent requests, update request status |
 | `/api/campaigns` | Campaign CRUD, image upload URL, recent / active campaigns |
-| `/api/donor` | Onboarding form, campaign feed, create payment, confirm donation, my donations |
+| `/api/donor` | Onboarding form, campaign feed, create payment, my donations |
+| `POST /api/stripe/webhook` | Called by Stripe. Records a donation once its payment succeeds |
 
 File uploads use pre-signed S3 URLs: the backend signs, and the browser uploads straight to the bucket.
 
@@ -120,6 +121,7 @@ The backend always allows `http://localhost:*` origins, so no CORS setup is need
 | `FRONTEND_BASE_URL` | yes | Used to build magic-link URLs in emails |
 | `EMAIL_USER`, `EMAIL_PASS` | yes | Gmail address + 16-character app password |
 | `STRIPE_SECRET_KEY` | payments | `sk_test_…` / `sk_live_…`. Without it, only payment routes fail |
+| `STRIPE_WEBHOOK_SECRET` | payments | `whsec_…`. Without it, donors are charged but no donation is recorded |
 | `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_BUCKET_NAME` | uploads | Storage credentials |
 | `S3_ENDPOINT` | no | Set only for S3-compatible storage such as Supabase; leave empty for AWS |
 | `NODE_ENV` | prod | Set to `production`, so cookies are `Secure; SameSite=None` (needed across domains) |
@@ -133,6 +135,14 @@ The backend always allows `http://localhost:*` origins, so no CORS setup is need
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `pk_test_…` / `pk_live_…` |
 
 `NEXT_PUBLIC_*` values are baked in at build time. Redeploy the frontend after you change them.
+
+### Donations
+
+Donations are recorded only by the Stripe webhook, never by the browser. To receive events locally, run the [Stripe CLI](https://docs.stripe.com/stripe-cli) and put the `whsec_…` secret it prints in `STRIPE_WEBHOOK_SECRET`:
+
+```bash
+stripe listen --events payment_intent.succeeded --forward-to localhost:5000/api/stripe/webhook
+```
 
 ### Tests
 
@@ -165,6 +175,8 @@ The repo is a monorepo, so it is deployed as **two Vercel projects** connected t
    DATABASE_URL="<prod pooled url>" DIRECT_URL="<prod direct url>" npx prisma migrate deploy
    ```
 
+6. In the Stripe dashboard, add a webhook endpoint for `https://<backend-domain>/api/stripe/webhook` with the `payment_intent.succeeded` event. Set its signing secret as `STRIPE_WEBHOOK_SECRET` and redeploy.
+
 ### Frontend project
 
 1. **Add New → Project** → import the same repo again.
@@ -190,6 +202,7 @@ Preview deployments (`*-<hash>-<team>.vercel.app`) sit behind Vercel Authenticat
 | `Origin … not allowed by CORS` | The frontend URL is missing from `CORS_ORIGINS` |
 | Signed in, but the next request says `token missing` | `NODE_ENV` is not `production` on the backend (cookie isn't `SameSite=None; Secure`), or the frontend is calling over HTTP |
 | Magic link points to localhost | `FRONTEND_BASE_URL` is not set on the backend |
+| Payments succeed but no donation appears | The Stripe webhook is missing or its secret is wrong. Check failed deliveries in the Stripe dashboard. Resend them once it is fixed: repeats are not counted twice |
 | `relation "…" does not exist` | Migrations were never applied to the production database |
 
 ---

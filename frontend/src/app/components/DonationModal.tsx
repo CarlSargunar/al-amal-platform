@@ -20,6 +20,7 @@ export default function DonationModal({
 }: DonateModalProps) {
   const [method, setMethod] = useState<'card' | 'paypal'>('card');
   const [amount, setAmount] = useState<number | ''>('');
+  const [paid, setPaid] = useState(false);
   const { error, setError, loading, handleDonate } = useDonationForm();
   const stripe = useStripe();
   const elements = useElements();
@@ -38,12 +39,9 @@ export default function DonationModal({
     const data: DonationFormData = { amount: Number(amount) };
     const success = await handleDonate(data, campaignId, card, stripe);
     if (!success) return;
-    setError({ message: 'تم التبرع بنجاح!', color: 'green' });
-    setTimeout(() => {
-      setAmount('');
-      onClose();
-    }, 2000);
-    window.location.reload();
+    setPaid(true); // keeps the button disabled, so a second click can't pay twice
+    // Leaves the message on screen and gives the webhook time to update the total.
+    setTimeout(() => window.location.reload(), 2000);
   };
 
   return (
@@ -149,7 +147,7 @@ export default function DonationModal({
         <div className="flex justify-between gap-3 mt-4">
           <button
             onClick={onSubmit}
-            disabled={loading}
+            disabled={loading || paid}
             className="flex-1 flex items-center justify-center bg-[#0478D4] text-white py-2 rounded-lg hover:bg-[#0368b8]  text-center transition"
           >
             {loading ? (

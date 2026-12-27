@@ -14,6 +14,12 @@ export const requireOrganization = [
   (req, res, next) => (req.user.organization ? next() : forbidden(res)),
 ];
 
+// Role plus a completed donor profile: req.user.donor is set.
+export const requireDonor = [
+  ...requireRole('DONOR'),
+  (req, res, next) => (req.user.donor ? next() : forbidden(res)),
+];
+
 // The organization id in the URL must be the caller's own.
 export const requireOwnOrganization = (param) => [
   ...requireOrganization,

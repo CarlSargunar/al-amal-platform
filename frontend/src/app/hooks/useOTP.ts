@@ -107,21 +107,6 @@ const handleVerify = async () => {
       }
     }
 
-    const userIdString = localStorage.getItem('id');
-    if (userIdString && !localStorage.getItem('donorId')) {
-      const userId = Number(userIdString);
-      const donorRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/donor/by-user/${userId}`, {
-        credentials: 'include'
-      });
-
-      if (donorRes.ok) {
-        const donorData = await donorRes.json();
-        if (donorData.donorId) {
-          localStorage.setItem('donorId', donorData.donorId.toString());
-        }
-      }
-    }
-
     if (data.status === 'PENDING' && !data.role) {
       router.push('/pages/auth/choose-role');
     } else if (data.status === 'PENDING' && data.role) {
