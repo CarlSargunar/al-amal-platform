@@ -1,3 +1,7 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
 import { API_BASE } from "@/lib/api";
 import type { Organization } from "@/types/organization";
 import DashboardHeader from "@/app/components/organizations/dashboard/DashboardHeader";
@@ -7,7 +11,7 @@ import DocumentsSection from "@/app/components/organizations/dashboard/Documents
 
 async function getOrganization(id: string): Promise<Organization> {
   const res = await fetch(`${API_BASE}/api/organizations/${id}`, {
-    next: { revalidate: 30 },
+    credentials: "include",
   });
   if (!res.ok) {
     throw new Error(`Failed to load organization (${res.status})`);
@@ -15,13 +19,25 @@ async function getOrganization(id: string): Promise<Organization> {
   return res.json();
 }
 
-export default async function OrganizationSettingsPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-  const org = await getOrganization(id);
+// Client-side: the login cookie belongs to the API's domain, so only the browser
+// can send it.
+export default function OrganizationSettingsPage() {
+  const { id } = useParams<{ id: string }>();
+  const [org, setOrg] = useState<Organization | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    getOrganization(id)
+      .then(setOrg)
+      .catch((err) => {
+        console.error(err);
+        setFailed(true);
+      });
+  }, [id]);
+
+  if (failed)
+    return <div className="text-center mt-10">لم يتم العثور على المؤسسة</div>;
+  if (!org) return <div className="text-center mt-10">جاري التحميل...</div>;
 
   return (
     <main dir="rtl" className="min-h-screen p-6 md:p-10 bg-[#F6F8FC]">

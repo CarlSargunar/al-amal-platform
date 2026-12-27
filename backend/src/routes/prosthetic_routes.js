@@ -6,13 +6,17 @@ import {
   getGrantedProstheticsHandler,
   getRecentInventoryHandler,
 } from "../controllers/prosthetic-controller.js";
+import {
+  requireOrganization,
+  requireOwnOrganization,
+} from "../middlewares/authorize.js";
 
 const router = Router();
 
-router.post("/create", createProstheticHandler);
-router.post("/delete", deleteProstheticHandler);
-router.post("/update", updateProstheticHandler);
-router.get("/organization/:id/granted", getGrantedProstheticsHandler);
-router.get("/:id/recent/inventory", getRecentInventoryHandler);
+router.post("/create", requireOrganization, createProstheticHandler);
+router.post("/delete", requireOrganization, deleteProstheticHandler);
+router.post("/update", requireOrganization, updateProstheticHandler);
+router.get("/organization/:id/granted", requireOwnOrganization("id"), getGrantedProstheticsHandler);
+router.get("/:id/recent/inventory", requireOwnOrganization("id"), getRecentInventoryHandler);
 
 export default router;

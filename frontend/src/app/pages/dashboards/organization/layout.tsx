@@ -18,7 +18,7 @@ export default function DashboardLayout({
     if (!id) return;
     setOrgId(id);
 
-    fetch(`${API_BASE}/api/organizations/${id}`)
+    fetch(`${API_BASE}/api/organizations/${id}`, { credentials: "include" })
       .then((res) => res.json())
       .then((data) => setOrgName(data.name || "المؤسسة"))
       .catch(() => {});

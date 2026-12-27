@@ -34,7 +34,9 @@ export default function CampaignsPage() {
     async function fetchCampaigns() {
       console.log(params);
 
-      const res = await fetch(`${API_BASE}/api/campaigns/${params.id}`);
+      const res = await fetch(`${API_BASE}/api/campaigns/${params.id}`, {
+        credentials: "include",
+      });
       const data = await res.json();
       setItems(data);
     }
@@ -65,7 +67,10 @@ export default function CampaignsPage() {
 
   function handleDelete(campaignId: number) {
     if (!confirm("هل تريد حذف هذه الحملة؟")) return;
-    fetch(`${API_BASE}/api/campaigns/${campaignId}`, { method: "DELETE" })
+    fetch(`${API_BASE}/api/campaigns/${campaignId}`, {
+      method: "DELETE",
+      credentials: "include",
+    })
       .then(() => window.location.reload())
       .catch(console.error);
   }
@@ -73,6 +78,7 @@ export default function CampaignsPage() {
   async function uploadFileToS3(file: File) {
     const res = await fetch(`${API_BASE}/api/campaigns/upload-url`, {
       method: "POST",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ filename: file.name, contentType: file.type }),
     });
@@ -93,7 +99,6 @@ export default function CampaignsPage() {
   }
 
   async function handleSubmit() {
-    const orgId = localStorage.getItem("orgId");
     let imageKey = formData.image || "";
 
     if (selectedFile) {
@@ -107,9 +112,7 @@ export default function CampaignsPage() {
 
     const payload = {
       ...formData,
-      org_id: Number(orgId),
       image: imageKey,
-      collected_amount: 0,
     };
 
     const url = selectedCampaign
@@ -120,6 +123,7 @@ export default function CampaignsPage() {
 
     fetch(url, {
       method,
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     })

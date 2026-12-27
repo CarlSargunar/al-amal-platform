@@ -48,7 +48,9 @@ export default function RecentRequests({ orgId }: { orgId: string }) {
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
 
   useEffect(() => {
-    fetch(`${API_BASE}/api/requests/${orgId}/recent/?limit=5`)
+    fetch(`${API_BASE}/api/requests/${orgId}/recent/?limit=5`, {
+      credentials: "include",
+    })
       .then((res) => res.json())
       .then((data) => setItems(data))
       .catch(console.error);
@@ -68,7 +70,8 @@ export default function RecentRequests({ orgId }: { orgId: string }) {
     if (!selected) return;
 
     const res = await fetch(
-      `${API_BASE}/api/prosthetics/${orgId}/recent/inventory`
+      `${API_BASE}/api/prosthetics/${orgId}/recent/inventory`,
+      { credentials: "include" }
     );
     const data: InventoryItem[] = await res.json();
     setInventory(data);
@@ -103,8 +106,9 @@ export default function RecentRequests({ orgId }: { orgId: string }) {
     try {
       const res = await fetch(`${API_BASE}/api/requests/${id}/status`, {
         method: "PUT",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "PENDING", organization_id: null }),
+        body: JSON.stringify({ status: "PENDING" }),
       });
       if (!res.ok) throw new Error(await res.text());
     } catch (err) {
@@ -134,6 +138,7 @@ export default function RecentRequests({ orgId }: { orgId: string }) {
         `${API_BASE}/api/requests/${selected.id}/status`,
         {
           method: "PUT",
+          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             status: "COMPLETED",
@@ -147,6 +152,7 @@ export default function RecentRequests({ orgId }: { orgId: string }) {
       const newQuantity = prosthetic.quantity - 1;
       await fetch(`${API_BASE}/api/prosthetics/update`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           oldName: prosthetic.name,

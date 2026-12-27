@@ -11,16 +11,20 @@ export const createCampaign = async (data) => {
   return prisma.campaigns.create({ data });
 };
 
-export const updateCampaign = async (id, data) => {
+export const getCampaignForOrg = async (id, orgId) => {
+  return prisma.campaigns.findFirst({ where: { id, org_id: orgId } });
+};
+
+export const updateCampaign = async (id, orgId, data) => {
   return prisma.campaigns.update({
-    where: { id: Number(id) },
+    where: { id, org_id: orgId },
     data,
   });
 };
 
-export const deleteCampaign = async (id) => {
+export const deleteCampaign = async (id, orgId) => {
   return prisma.campaigns.delete({
-    where: { id: Number(id) },
+    where: { id, org_id: orgId },
   });
 };
 

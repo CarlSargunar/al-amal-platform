@@ -23,7 +23,7 @@ export default function ActiveCampaignsCards({ orgId }: { orgId: string }) {
       try {
         const res = await fetch(
           `${API_BASE}/api/campaigns/${orgId}/active/campaigns?limit=3`,
-          { cache: "no-store" }
+          { cache: "no-store", credentials: "include" }
         );
         if (!res.ok) throw new Error("Failed to load campaigns");
         const data = await res.json();

@@ -45,6 +45,7 @@ export function usePatientForm() {
     setSubmitting(true);
     return fetch(`${API_BASE}/api/patient/upload-patient-files`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ filename: file.name, fileType: file.type }),
     }).then((res) => res.json());
@@ -70,7 +71,6 @@ export function usePatientForm() {
         console.log(key);
         const payload = {
           ...data,
-          user_id: Number(localStorage.getItem('id')),
           medical_reports_url: key,
         };
         console.log(payload);
@@ -227,6 +227,7 @@ export function useUpdatePatientForm() {
     setSubmitting(true);
     return fetch(`${API_BASE}/api/patient/upload-patient-files`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ filename: file.name, fileType: file.type }),
     }).then((res) => res.json());
@@ -238,7 +239,6 @@ export function useUpdatePatientForm() {
       const payload = {
         ...data,
         disability_percentage: data.disability_percentage,
-        user_id: Number(localStorage.getItem('id')),
         medical_reports_url: key,
       };
 

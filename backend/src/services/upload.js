@@ -1,6 +1,8 @@
 import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { data_config } from '../config/config.js';
+import prisma from '../config/db.js';
+import { buildStorageKey } from '../utils/storage-key.js';
 
 const s3 = new S3Client({
   region: data_config.region,
@@ -12,8 +14,8 @@ const s3 = new S3Client({
   },
 });
 
-export async function generatePresignedUrl(filename, fileType) {
-  const key = `patients/${filename}`;
+export async function generatePresignedUrl(userId, filename, fileType) {
+  const key = buildStorageKey('patients', userId, filename);
   const command = new PutObjectCommand({
     Bucket: data_config.bucketName,
     Key: key,
@@ -24,10 +26,18 @@ export async function generatePresignedUrl(filename, fileType) {
 }
 
 
+// Older keys were `patients/<filename>` with no owner, so two patients can share
+// one, and unchecked keys could point anywhere. Delete only an unshared report.
 export async function deleteReportFile(key) {
-  const command = new DeleteObjectCommand({
-    Bucket: data_config.bucketName,
-    Key: key,
-  });
-  await s3.send(command);
+  if (!key?.startsWith('patients/')) return;
+  if (await prisma.patient.count({ where: { medical_reports_url: key } })) return;
+
+  try {
+    await s3.send(
+      new DeleteObjectCommand({ Bucket: data_config.bucketName, Key: key })
+    );
+  } catch (err) {
+    // The new report is already saved, so don't fail the request.
+    console.error('failed to delete replaced report:', err);
+  }
 }

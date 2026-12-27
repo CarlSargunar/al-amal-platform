@@ -1,18 +1,21 @@
 import express from  'express';
 import  {AddPatient, EditRequestDetails, GetAllProsthetic, GetRequestDetails, getUploadUrl } from '../controllers/PatientController.js';
-import { patientSchema } from '../validation/PatientValidator.js';
+import { patientSchema, patientUpdateSchema, patientUploadSchema } from '../validation/PatientValidator.js';
 import { validate } from '../middlewares/validate.js';
-import { authenticateToken } from '../middlewares/authToken.js';
+import { requireRole } from '../middlewares/authorize.js';
 
 
 const router= express.Router();
+const patientOnly = requireRole('PATIENT');
 
-router.post("/upload-patient-files", getUploadUrl);
-router.post('/register',validate(patientSchema),AddPatient );
+// Public: a fixed list of prosthetic types, no user data.
 router.get('/prosthetic' , GetAllProsthetic);
 
-router.get('/requestDetails',authenticateToken ,GetRequestDetails);
-router.put('/requestDetails', authenticateToken,EditRequestDetails);
+router.post("/upload-patient-files", patientOnly, validate(patientUploadSchema), getUploadUrl);
+router.post('/register', patientOnly, validate(patientSchema),AddPatient );
+
+router.get('/requestDetails', patientOnly, GetRequestDetails);
+router.put('/requestDetails', patientOnly, validate(patientUpdateSchema), EditRequestDetails);
 
 
 export default router;

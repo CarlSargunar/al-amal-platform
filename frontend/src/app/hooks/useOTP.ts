@@ -98,25 +98,12 @@ const handleVerify = async () => {
     localStorage.setItem('status', data.status || '');
 
     if (data.role === 'ORGANIZATION') {
-      const orgRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/organizations/by-user/${data.id}`);
+      const orgRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/organizations/by-user/${data.id}`, {
+        credentials: 'include',
+      });
       if (orgRes.ok) {
         const org = await orgRes.json();
         localStorage.setItem('orgId', org.id.toString());
-      }
-    }
-
-    const userIdString = localStorage.getItem('id');
-    if (userIdString && !localStorage.getItem('donorId')) {
-      const userId = Number(userIdString);
-      const donorRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/donor/by-user/${userId}`, {
-        credentials: 'include'
-      });
-
-      if (donorRes.ok) {
-        const donorData = await donorRes.json();
-        if (donorData.donorId) {
-          localStorage.setItem('donorId', donorData.donorId.toString());
-        }
       }
     }
 

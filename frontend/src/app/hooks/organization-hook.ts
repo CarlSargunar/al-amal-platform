@@ -69,6 +69,7 @@ export default function useOrganizationForm() {
     try {
       const response = await fetch(`${API_BASE}/api/organizations/upload-url`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ filename: file.name, contentType: file.type }),
       });
@@ -128,7 +129,6 @@ export default function useOrganizationForm() {
       const payload = {
         name,
         phone,
-        user_id: localStorage.getItem("id"),
         type,
         address,
         registrationCertificate: registrationKey,

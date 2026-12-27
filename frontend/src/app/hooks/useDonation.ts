@@ -28,13 +28,6 @@ export const useDonationForm = () => {
       return false;
     }
 
-    const donorId = Number(localStorage.getItem('donorId'));
-    if (!donorId) {
-      setError({ message: 'تعذر الحصول على بيانات المتبرع', color: 'red' });
-      setLoading(false);
-      return false;
-    }
-
     try {
       const res = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL}/api/donor/create-payment`,
@@ -43,7 +36,6 @@ export const useDonationForm = () => {
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
           body: JSON.stringify({
-            donor_id: donorId,
             campaigns_id: campaignId,
             amount: data.amount,
           }),
@@ -69,27 +61,12 @@ export const useDonationForm = () => {
         setError({ message: paymentResult.error.message ?? 'حدث خطأ أثناء الدفع', color: 'red' });
         return false;
       }
-      const createDonationRes = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/donor/confirm-donation`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({
-            donor_id: donorId,
-            campaigns_id: campaignId,
-            amount: data.amount,
-            stripePaymentId: paymentResult.paymentIntent.id,
-          }),
-        }
-      );
 
-      if (!createDonationRes.ok) {
-        setError({ message: 'حدث خطأ أثناء تسجيل التبرع', color: 'red' });
-        return false;
-      }
-
-      setError({ message: 'تم التبرع بنجاح!', color: 'green' });
+      // Stripe tells the API about the payment, and the API records the donation.
+      setError({
+        message: 'تم الدفع بنجاح! سيظهر تبرعك خلال لحظات.',
+        color: 'green',
+      });
       return true;
     } catch (err) {
       console.error(err);

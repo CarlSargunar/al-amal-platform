@@ -13,18 +13,26 @@ const getStripe = () => {
     return stripe;
 };
 
-export const createPayment = async (amount) => {
-    try {
-        const paymentIntent = await getStripe().paymentIntents.create({
-            amount: amount * 100,
-            payment_method_types: ['card'],
-            currency: 'usd',
-        });
-       
-        return { paymentIntent};
+// The webhook reads the donor and campaign back from the metadata, so they come
+// from the server and can't be changed by the browser after payment.
+export const createPayment = ({ amount, donorId, campaignId }) =>
+    getStripe().paymentIntents.create({
+        amount: amount * 100,
+        payment_method_types: ['card'],
+        currency: 'usd',
+        metadata: {
+            donor_id: String(donorId),
+            campaign_id: String(campaignId),
+        },
+    });
 
-    } catch (err) {
-        console.error('createPayment error:', err);
-        throw err;
+export const constructWebhookEvent = (rawBody, signature) => {
+    if (!process.env.STRIPE_WEBHOOK_SECRET) {
+        throw new Error('STRIPE_WEBHOOK_SECRET is not set');
     }
+    return getStripe().webhooks.constructEvent(
+        rawBody,
+        signature,
+        process.env.STRIPE_WEBHOOK_SECRET
+    );
 };

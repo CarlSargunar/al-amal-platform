@@ -14,7 +14,8 @@ export default function DocumentsSection({ orgId }: { orgId: string }) {
   useEffect(() => {
     async function fetchDocs() {
       const res = await fetch(
-        `${API_BASE}/api/organizations/${orgId}/documents`
+        `${API_BASE}/api/organizations/${orgId}/documents`,
+        { credentials: "include" }
       );
       const data: Documents = await res.json();
       setDocs(data);
