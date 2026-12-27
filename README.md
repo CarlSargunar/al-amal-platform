@@ -80,7 +80,38 @@ File uploads use pre-signed S3 URLs: the backend signs, and the browser uploads 
 
 ---
 
-## Running locally
+## Running with Docker
+
+You need Docker only. This starts Postgres, the API, the frontend, a local mail inbox and S3-compatible storage, and applies the database migrations:
+
+```bash
+docker compose up --build --watch
+```
+
+| What | Address |
+|------|---------|
+| App | http://localhost:3000 |
+| API | http://localhost:5050/api/health |
+| Emails (login codes and magic links) | http://localhost:8025 |
+| Postgres | `localhost:55432`, user, password and database all `alamal` |
+
+Any email address works at sign-in, because every email goes to the local inbox. With `--watch`, edits under `src/` reload straight away, and changes to dependencies or the Prisma folder rebuild the image.
+
+```bash
+docker compose exec backend npm run seed   # sample data; sign in as org2@gmail.com. Run it once
+docker compose down                        # stop, keep the data
+docker compose down -v                     # stop and delete the data
+```
+
+**Card payments** need Stripe test keys:
+
+1. `cp .env.example .env` and fill in the two API keys.
+2. Run `docker compose run --rm stripe listen --print-secret` and set the result as `STRIPE_WEBHOOK_SECRET`.
+3. Start with `docker compose --profile stripe up --build --watch`.
+
+To change a port, set it in `.env`.
+
+## Running without Docker
 
 **You need** Node.js 20+, a PostgreSQL database, and (for the full flow) a Gmail app password, Stripe test keys and an S3 bucket.
 
@@ -120,6 +151,7 @@ The backend always allows `http://localhost:*` origins, so no CORS setup is need
 | `CORS_ORIGINS` | prod | Comma-separated allowed origins, e.g. `https://al-amal-frontend.vercel.app` |
 | `FRONTEND_BASE_URL` | yes | Used to build magic-link URLs in emails |
 | `EMAIL_USER`, `EMAIL_PASS` | yes | Gmail address + 16-character app password |
+| `SMTP_HOST`, `SMTP_PORT` | no | Default to Gmail, `smtp.gmail.com:587` |
 | `STRIPE_SECRET_KEY` | payments | `sk_test_…` / `sk_live_…`. Without it, only payment routes fail |
 | `STRIPE_WEBHOOK_SECRET` | payments | `whsec_…`. Without it, donors are charged but no donation is recorded |
 | `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_BUCKET_NAME` | uploads | Storage credentials |
