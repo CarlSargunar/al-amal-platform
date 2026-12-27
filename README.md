@@ -58,7 +58,9 @@ The full schema is in [backend/prisma/schema.prisma](backend/prisma/schema.prism
 
 ## API overview
 
-All routes are under `/api`. Authenticated routes read the JWT from the `token` cookie.
+All routes are under `/api`. Authenticated routes read the JWT from the `token` cookie, so browser calls need `credentials: "include"`.
+
+Everything needs a login except `health`, `otp`, `logout` and `patient/prosthetic`. The guards are in [backend/src/middlewares/authorize.js](backend/src/middlewares/authorize.js): role and status come from the database, not the token, and user and organization ids come from the session, not the request. No login returns `401`; someone else's data returns `403` or `404`.
 
 | Prefix | Purpose |
 |--------|---------|
@@ -132,6 +134,18 @@ The backend always allows `http://localhost:*` origins, so no CORS setup is need
 
 `NEXT_PUBLIC_*` values are baked in at build time. Redeploy the frontend after you change them.
 
+### Tests
+
+The backend tests need a disposable Postgres database, because they write to it:
+
+```bash
+cd backend
+docker run -d --rm --name alamal-test -e POSTGRES_PASSWORD=pw -p 5433:5432 postgres:16-alpine
+export TEST_DATABASE_URL=postgresql://postgres:pw@localhost:5433/postgres
+DATABASE_URL=$TEST_DATABASE_URL DIRECT_URL=$TEST_DATABASE_URL npx prisma migrate deploy
+npm test
+```
+
 ---
 
 ## Deploying to Vercel
@@ -186,6 +200,7 @@ Preview deployments (`*-<hash>-<team>.vercel.app`) sit behind Vercel Authenticat
 |-------|---------|--------------|
 | backend | `npm run dev` | Express with nodemon on `PORT` (5000) |
 | backend | `npm start` | Express without reload |
+| backend | `npm test` | API tests, needs `TEST_DATABASE_URL` |
 | backend | `npm run seed` | Insert sample data |
 | backend | `npx prisma studio` | Browse the database |
 | frontend | `npm run dev` | Next.js dev server on 3000 |

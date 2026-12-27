@@ -3,6 +3,7 @@ import {
   generatePresignedUrl,
   getSignedUrlForFile,
 } from "../services/s3-service.js";
+import { isOwnStorageKey } from "../utils/storage-key.js";
 import { z } from "zod";
 import {
   getOrganizationById,
@@ -10,12 +11,17 @@ import {
 } from "../services/organization-service.js";
 
 export const getUploadUrl = async (req, res) => {
-  console.log(req.body);
-
   try {
     const { filename, contentType } = req.body;
 
-    const { url, key } = await generatePresignedUrl(filename, contentType);
+    if (!filename)
+      return res.status(400).json({ message: "Filename required" });
+
+    const { url, key } = await generatePresignedUrl(
+      req.user.id,
+      filename,
+      contentType
+    );
     res.json({ url, key });
   } catch (err) {
     console.error(err);
@@ -37,8 +43,14 @@ export const getOrgByIdHandler = async (req, res) => {
   }
 };
 
-export const createOrgHandler = async (req, res) => {
+export const createOrgHandler = async (req, res, next) => {
   try {
+    const ownKey = z
+      .string()
+      .refine((key) => isOwnStorageKey(key, "organizations", req.user.id), {
+        message: "Invalid file key",
+      });
+
     const AddressSchema = z.preprocess((val) => {
       if (typeof val === "string") {
         try {
@@ -61,9 +73,8 @@ export const createOrgHandler = async (req, res) => {
           "Phone number can only contain digits, +, -, and spaces"
         ),
       address: AddressSchema,
-      user_id: z.union([z.string(), z.number()]),
-      registrationCertificate: z.string().optional(),
-      professionalLicense: z.string().optional(),
+      registrationCertificate: ownKey.optional(),
+      professionalLicense: ownKey.optional(),
     });
 
     const parsed = OrganizationCreateSchema.safeParse(req.body);
@@ -79,7 +90,6 @@ export const createOrgHandler = async (req, res) => {
       type,
       phone,
       address,
-      user_id,
       registrationCertificate,
       professionalLicense,
     } = parsed.data;
@@ -88,18 +98,15 @@ export const createOrgHandler = async (req, res) => {
       name,
       type,
       phone,
-      user_id: Number(user_id),
+      user_id: req.user.id,
       address,
       registrationCertificate,
       professionalLicense,
     });
 
     res.status(201).json(org);
-    localStorage.setItem("orgId", org.id);
-    localStorage.setItem("orgName", org.name);
   } catch (err) {
-    console.error("createOrgHandler error:", err);
-    res.status(500).json({ message: "Internal server error" });
+    next(err);
   }
 };
 
@@ -127,8 +134,6 @@ export const getOrgDocumentsHandler = async (req, res) => {
     if (!org) {
       return res.status(404).json({ message: "Organization Not Found" });
     }
-
-    console.log("✅ Org fetched:", org);
 
     const registrationUrl = org.registrationCertificate
       ? await getSignedUrlForFile(org.registrationCertificate)

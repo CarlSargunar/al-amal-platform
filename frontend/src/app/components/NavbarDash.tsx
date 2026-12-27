@@ -24,6 +24,8 @@ export default function NavbarDash() {
     localStorage.removeItem('role');
     localStorage.removeItem('username');
     localStorage.removeItem('status');
+    localStorage.removeItem('orgId');
+    localStorage.removeItem('donorId');
     await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/logout`, {
       method: 'POST',
       credentials: 'include',

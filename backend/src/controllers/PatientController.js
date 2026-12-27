@@ -6,10 +6,18 @@ import {
 } from '../services/PatientService.js';
 import { ProstheticType } from '../generated/prisma/index.js';
 import { deleteReportFile, generatePresignedUrl } from '../services/upload.js';
+import { isOwnStorageKey } from '../utils/storage-key.js';
+import { CustomError } from '../middlewares/error.js';
+
+const assertOwnReport = (key, userId) => {
+  if (!isOwnStorageKey(key, 'patients', userId)) {
+    throw new CustomError({ message: 'Invalid medical_reports_url', status: 400 });
+  }
+};
 
 export const getUploadUrl = (req, res, next) => {
   const { filename, fileType } = req.body;
-  generatePresignedUrl(filename, fileType)
+  generatePresignedUrl(req.user.id, filename, fileType)
     .then(({ url, key }) => {
       res.json({ url, key });
     })
@@ -18,7 +26,6 @@ export const getUploadUrl = (req, res, next) => {
 
 export const AddPatient = (req, res, next) => {
   const {
-    user_id,
     name,
     Phone,
     age,
@@ -28,9 +35,10 @@ export const AddPatient = (req, res, next) => {
     disability_percentage,
     medical_reports_url,
   } = req.body;
+  assertOwnReport(medical_reports_url, req.user.id);
 
   createPatient({
-    user_id,
+    user_id: req.user.id,
     name,
     Phone,
     age,
@@ -59,7 +67,10 @@ export const GetAllProsthetic = (req, res) => {
 export const GetRequestDetails = (req, res, next) => {
   const user_id = req.user.id;
   getPatientUserId(user_id)
-    .then(({ id }) => requestDetails(id))
+    .then((patient) => {
+      if (!patient) throw new CustomError({ message: 'Patient not found', status: 404 });
+      return requestDetails(patient.id);
+    })
     .then((request) => {
       res.status(200).json({
         message: `Request Details For this Patient `,
@@ -72,28 +83,22 @@ export const GetRequestDetails = (req, res, next) => {
     });
 };
 
-export const EditRequestDetails = (req, res, next) => {
-    const user_id = req.user.id;
-  getPatientUserId(user_id)
-    .then((patient) => {
-      if (req.body.medical_reports_url) {
-        return deleteReportFile(patient.medical_reports_url).then(() => patient.id);;
-      }
-      return patient.id;
-    })
-    .then((id) => {
-     return updatePatientInfo({ ...req.body, id: id });
-    })
-    .then((data) => {
-      res
-        .status(201)
-        .json({
-          message: 'Patient Updated Successfully',
-          status: 201,
-          data: data,
-        });
-    })
-    .catch((err) => {
-      next(err);
-    });
+export const EditRequestDetails = async (req, res) => {
+  const patient = await getPatientUserId(req.user.id);
+  if (!patient) throw new CustomError({ message: 'Patient not found', status: 404 });
+
+  const newReport = req.body.medical_reports_url;
+  if (newReport !== undefined) assertOwnReport(newReport, req.user.id);
+
+  const data = await updatePatientInfo(patient.id, req.body);
+
+  if (newReport !== undefined && newReport !== patient.medical_reports_url) {
+    await deleteReportFile(patient.medical_reports_url);
+  }
+
+  res.status(201).json({
+    message: 'Patient Updated Successfully',
+    status: 201,
+    data,
+  });
 };

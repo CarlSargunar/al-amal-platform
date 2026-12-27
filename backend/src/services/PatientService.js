@@ -28,7 +28,6 @@ export const requestDetails=(data)=>{
   ]).then(([request , patient]) => { return {...request,...patient}});
 }
 
-export const updatePatientInfo=(data)=>{
-  console.log(data);
-  return  prisma.patient.update({where:{id:data.id} , data:{...data}});
+export const updatePatientInfo=(id, data)=>{
+  return  prisma.patient.update({where:{id} , data});
 }
