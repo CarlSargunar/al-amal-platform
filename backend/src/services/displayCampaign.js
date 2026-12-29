@@ -4,6 +4,7 @@ export async function getAllCampaigns() {
   const campaigns = await prisma.campaigns.findMany({
     where: {
       NOT: { status: "CANCELED" },
+      organization: { approval: "APPROVED" },
     },
     include: {
       organization: {

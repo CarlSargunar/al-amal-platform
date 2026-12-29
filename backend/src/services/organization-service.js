@@ -38,7 +38,7 @@ export const getOrganizationById = (id) => {
 export const getOrganizationByUserId = (userId) => {
   return prisma.organization.findFirst({
     where: { user_id: Number(userId) },
-    select: { id: true, name: true, type: true },
+    select: { id: true, name: true, type: true, approval: true },
   });
 };
 

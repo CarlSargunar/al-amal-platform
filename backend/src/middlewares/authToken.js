@@ -24,7 +24,7 @@ export const authenticateToken = async (req, res, next) => {
       username: true,
       role: true,
       status: true,
-      organization: { select: { id: true } },
+      organization: { select: { id: true, approval: true } },
       donor: { select: { id: true } },
     },
   });
