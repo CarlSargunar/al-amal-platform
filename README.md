@@ -121,7 +121,25 @@ docker compose down                        # stop, keep the data
 docker compose down -v                     # stop and delete the data
 ```
 
-**Card payments** need Stripe test keys:
+### Fake donations
+
+Test donations, campaign totals and refunds without Stripe keys or a connection. The script sends the API the same signed events that Stripe would:
+
+```bash
+docker compose exec backend npm run fake-donation -- list            # campaigns, and the fake donations so far
+docker compose exec backend npm run fake-donation -- pay 1 50        # $50 to campaign 1
+docker compose exec backend npm run fake-donation -- refund 3 20     # $20 of donation 3; leave out 20 to refund the rest
+```
+
+- You need an active campaign from an approved organization. The `seed` command above creates one.
+- Donations come from `donor@example.com`, created on first use. Sign in with that address to see them under «تبرعاتي», or add another registered donor's email after the amount.
+- Without Docker, run `npm run fake-donation -- …` in `backend/` while the API is running. `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` must be set, but any value works.
+- It refuses to run with `NODE_ENV=production` or a database that isn't on this machine.
+- It skips the card form and `create-payment`. Test those with Stripe test keys, as below.
+
+### Card payments
+
+The card form needs Stripe test keys:
 
 1. `cp .env.example .env` and fill in the two API keys.
 2. Run `docker compose run --rm stripe listen --print-secret` and set the result as `STRIPE_WEBHOOK_SECRET`.
@@ -190,7 +208,7 @@ These values are fixed at build time. Redeploy the frontend after you change the
 
 ### Donations
 
-Donations are recorded only by the Stripe webhook, never by the browser. Refunds made in Stripe lower the campaign total the same way. To receive events locally, run the [Stripe CLI](https://docs.stripe.com/stripe-cli) and put the `whsec_…` secret it prints in `STRIPE_WEBHOOK_SECRET`:
+Donations are recorded only by the Stripe webhook, never by the browser. Refunds made in Stripe lower the campaign total the same way. To test this without Stripe, see [Fake donations](#fake-donations). To receive real test events locally, run the [Stripe CLI](https://docs.stripe.com/stripe-cli) and put the `whsec_…` secret it prints in `STRIPE_WEBHOOK_SECRET`:
 
 ```bash
 stripe listen --events payment_intent.succeeded,charge.refunded --forward-to localhost:5000/api/stripe/webhook
@@ -270,6 +288,7 @@ Preview deployments (`*-<hash>-<team>.vercel.app`) sit behind Vercel Authenticat
 | backend | `npm test` | API tests, needs `TEST_DATABASE_URL` |
 | backend | `npm run seed` | Insert sample data |
 | backend | `npm run org -- list` | List, approve and reject organizations |
+| backend | `npm run fake-donation -- list` | Fake donations and refunds, for local testing only |
 | backend | `npx prisma studio` | Browse the database |
 | frontend | `npm run dev` | Next.js dev server on 3000 |
 | frontend | `npm run build` | Production build (type-check + lint) |

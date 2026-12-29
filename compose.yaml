@@ -76,8 +76,9 @@ services:
       AWS_ACCESS_KEY_ID: alamal
       AWS_SECRET_ACCESS_KEY: alamal-secret
       S3_BUCKET_NAME: alamal
-      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
-      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      # The defaults are enough for `npm run fake-donation`. The card form needs real test keys.
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-sk_test_unused}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-whsec_local_development_only}
     ports:
       - "127.0.0.1:${API_PORT:-5050}:5000"
     healthcheck:
@@ -104,8 +105,8 @@ services:
       backend:
         condition: service_healthy
     environment:
-      # Read by the browser, so these are addresses on this machine.
-      NEXT_PUBLIC_API_URL: http://localhost:${API_PORT:-5050}
+      # Used by the Next.js server, so this is the address inside the network.
+      API_ORIGIN: http://backend:5000
       NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-pk_test_REPLACE_ME}
     ports:
       - "127.0.0.1:${WEB_PORT:-3000}:3000"
@@ -125,7 +126,7 @@ services:
   stripe:
     image: stripe/stripe-cli:v1.57.0
     profiles: [stripe]
-    command: listen --events payment_intent.succeeded --forward-to backend:5000/api/stripe/webhook
+    command: listen --events payment_intent.succeeded,charge.refunded --forward-to backend:5000/api/stripe/webhook
     environment:
       STRIPE_API_KEY: ${STRIPE_SECRET_KEY:-}
 
