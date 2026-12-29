@@ -14,7 +14,7 @@ The UI is in Arabic (RTL). Sign-in is passwordless: an email OTP or a magic link
 
 | Layer    | Stack |
 |----------|-------|
-| Frontend | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS 4, Stripe Elements |
+| Frontend | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui, Stripe Elements |
 | Backend  | Node.js 20+, Express 5 (ES modules), Prisma 6, JWT in an HTTP-only cookie, Nodemailer (Gmail SMTP) |
 | Data     | PostgreSQL (Supabase or Neon), S3-compatible object storage for files (AWS S3 or Supabase Storage) |
 | Payments | Stripe Payment Intents |
@@ -46,7 +46,8 @@ al-amal-platform/
     │   ├── donor/                    # campaigns, donation dialog, my donations
     │   ├── organization/             # registration, requests, stock, campaigns
     │   └── globals.css               # the colours: the only ones Tailwind knows here
-    ├── src/components/               # Button, Field, Dialog, Table, States, Footprints…
+    ├── src/components/ui/            # shadcn/ui, in the colours and sizes of this app
+    ├── src/components/               # Button, Field, Dialog, Table… built on it, with the Arabic text
     ├── src/lib/                      # API helpers, session, Arabic labels
     ├── next.config.ts                # redirects from the old /pages/… addresses
     └── .env.example
