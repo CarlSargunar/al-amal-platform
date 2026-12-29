@@ -5,7 +5,7 @@ import Button from "@/components/Button";
 import Dialog from "@/components/Dialog";
 import { FileInput, Input, Select, Textarea } from "@/components/Field";
 import { Alert } from "@/components/States";
-import { toast } from "@/components/Toast";
+import { toast } from "sonner";
 import { ApiError, del, errorText, post, put } from "@/lib/api";
 import { CAMPAIGN_STATUS, type OwnCampaign } from "@/lib/campaigns";
 import { IMAGE_TYPES, shrinkImage, uploadFile } from "@/lib/upload";

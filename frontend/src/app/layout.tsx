@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import OfflineNotice from "@/components/OfflineNotice";
-import Toaster from "@/components/Toast";
+import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
 // Kept in the project, so neither the build nor the visitor needs Google's servers.

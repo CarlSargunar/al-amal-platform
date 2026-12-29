@@ -6,7 +6,7 @@ import Button from "@/components/Button";
 import { Choices, FileInput, Input, Select } from "@/components/Field";
 import { Main } from "@/components/Header";
 import { Alert, Failed, Loading } from "@/components/States";
-import { toast } from "@/components/Toast";
+import { toast } from "sonner";
 import { ApiError, errorText, get, post, put } from "@/lib/api";
 import { CITIES, GENDERS, LIMBS } from "@/lib/labels";
 import { canEdit, type PatientRequest } from "@/lib/patient";

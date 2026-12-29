@@ -7,7 +7,7 @@ import { Input } from "@/components/Field";
 import { Main } from "@/components/Header";
 import { Alert, Empty, Failed, Loading } from "@/components/States";
 import Table from "@/components/Table";
-import { toast } from "@/components/Toast";
+import { toast } from "sonner";
 import { ApiError, errorText, put } from "@/lib/api";
 import { date } from "@/lib/labels";
 import { limb, type OrgRequest } from "@/lib/organization";
