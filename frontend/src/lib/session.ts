@@ -1,34 +1,45 @@
-import { API_BASE } from "./api";
+import { post } from "./api";
 
-const FORMS: Record<string, string> = {
-  PATIENT: "/pages/forms/patient",
-  ORGANIZATION: "/pages/forms/organizations",
-  DONOR: "/pages/forms/donor",
+export type Role = "PATIENT" | "ORGANIZATION" | "DONOR";
+export type SignedIn = { id: number; role: Role | null; username: string; status: string };
+
+const FORMS: Record<Role, string> = {
+  PATIENT: "/patient/request",
+  ORGANIZATION: "/organization/register",
+  DONOR: "/donor/register",
+};
+const HOMES: Record<Role, string> = {
+  PATIENT: "/patient",
+  ORGANIZATION: "/organization",
+  DONOR: "/donor",
 };
 
-type SignedIn = { id: number; role: string | null; username: string; status: string };
+// What the visitor chose on the home page, so nobody is asked twice.
+export const rememberRole = (role: string | null) => {
+  if (role && role.toUpperCase() in FORMS) sessionStorage.setItem("as", role.toUpperCase());
+};
+
+export async function chooseRole(role: Role): Promise<string> {
+  await post("/api/roles/assign-role", { role });
+  sessionStorage.removeItem("as");
+  return FORMS[role];
+}
 
 // Remembers who signed in and returns the page they should see next.
 export async function startSession(user: SignedIn): Promise<string> {
   localStorage.setItem("id", String(user.id));
-  localStorage.setItem("role", user.role ?? "");
-  localStorage.setItem("username", user.username);
-  localStorage.setItem("status", user.status);
 
-  if (!user.role) return "/pages/auth/choose-role";
-  if (user.status !== "ACTIVE") return FORMS[user.role];
-
-  if (user.role === "ORGANIZATION") {
-    const res = await fetch(`${API_BASE}/api/organizations/by-user/${user.id}`);
-    if (res.ok) localStorage.setItem("orgId", String((await res.json()).id));
+  if (!user.role) {
+    const chosen = sessionStorage.getItem("as") as Role | null;
+    return chosen ? chooseRole(chosen).catch(() => "/welcome") : "/welcome";
   }
-  return `/pages/dashboards/${user.role.toLowerCase()}`;
+  return user.status === "ACTIVE" ? HOMES[user.role] : FORMS[user.role];
 }
 
 // Throws if the server didn't end the session, so nobody is told they are signed
 // out while the cookie still works.
 export async function endSession() {
-  const res = await fetch(`${API_BASE}/api/logout`, { method: "POST" });
-  if (!res.ok) throw new Error("logout failed");
+  await post("/api/logout");
   localStorage.clear();
+  sessionStorage.clear();
 }
