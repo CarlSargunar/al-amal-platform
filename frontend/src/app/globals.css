@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
 /* The only colours in the app. Tailwind's own palette is switched off, so a
    colour outside this list doesn't compile. */
@@ -15,6 +17,20 @@
   --color-line: #cbd5e6;
   --color-field: #7181a5;
   --color-mute: #4a587c;
+
+  /* The names shadcn's components use for the same colours. */
+  --color-background: var(--color-white);
+  --color-foreground: var(--color-navy);
+  --color-popover: var(--color-white);
+  --color-popover-foreground: var(--color-navy);
+  --color-primary: var(--color-blue);
+  --color-primary-foreground: var(--color-white);
+  --color-muted: var(--color-soft);
+  --color-muted-foreground: var(--color-mute);
+  --color-destructive: var(--color-red);
+  --color-border: var(--color-line);
+  --color-input: var(--color-field);
+  --color-ring: var(--color-blue);
 }
 
 @theme inline {
@@ -26,6 +42,10 @@
 }
 
 @layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
   body {
     background: var(--color-white);
     color: var(--color-navy);
@@ -45,6 +65,12 @@
     text-wrap: pretty;
   }
 
+  /* An open dialog makes the rest of the page ignore taps. The bank's
+     confirmation window, which Stripe opens beside it, still needs them. */
+  iframe[name^="__privateStripe"] {
+    pointer-events: auto;
+  }
+
   button:not(:disabled) {
     cursor: pointer;
   }
@@ -52,10 +78,6 @@
   :focus-visible {
     outline: 3px solid var(--color-blue);
     outline-offset: 3px;
-  }
-
-  dialog::backdrop {
-    background: rgb(26 41 84 / 0.55);
   }
 }
 
