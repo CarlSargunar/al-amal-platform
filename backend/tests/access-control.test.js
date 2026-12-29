@@ -148,7 +148,7 @@ describe("organizations", () => {
 
     const upload = await api("POST", "/organizations/upload-url", {
       as: user,
-      body: { filename: "../../licence.pdf", contentType: "application/pdf" },
+      body: { filename: "../../licence.pdf", contentType: "application/pdf", size: 1000 },
     });
     assert.match(upload.body.key, new RegExp(`^organizations/${user.id}/[^/]+/licence\\.pdf$`));
 
@@ -236,16 +236,17 @@ describe("inventory", () => {
     assert.equal(mine.body.org_id, a.org.id);
     const theirs = await prisma.prosthetic_Inventory.create({ data: { ...item, org_id: b.org.id } });
 
-    const updated = await api("POST", "/prosthetics/update", {
-      as: a.user,
-      body: { oldName: item.name, details: item.details, newName: item.name, newDetails: item.details, quantity: 9 },
-    });
-    assert.equal(updated.body.updated.count, 1);
-    const deleted = await api("POST", "/prosthetics/delete", {
-      as: a.user,
-      body: { ...item, count: 10 },
-    });
-    assert.equal(deleted.body.deleted.count, 1);
+    // An identical item of the caller's own must not change either.
+    const twin = (await api("POST", "/prosthetics/create", { as: a.user, body: item })).body;
+    const change = (path, body) => api("POST", `/prosthetics/${path}`, { as: a.user, body });
+
+    assert.equal((await change("update", { id: mine.body.id, quantity: 9 })).body.quantity, 9);
+    assert.equal((await change("delete", { id: mine.body.id })).status, 200);
+    assert.equal((await change("update", { id: theirs.id, quantity: 9 })).status, 404);
+    assert.equal((await change("delete", { id: theirs.id })).status, 404);
+
+    const left = await prisma.prosthetic_Inventory.findUnique({ where: { id: twin.id } });
+    assert.equal(left.quantity, 3);
     assert.deepEqual(
       await prisma.prosthetic_Inventory.findUnique({ where: { id: theirs.id } }),
       theirs
@@ -320,7 +321,7 @@ describe("patients", () => {
 
     const upload = await api("POST", "/patient/upload-patient-files", {
       as: user,
-      body: { filename: "report.pdf", fileType: "application/pdf" },
+      body: { filename: "report.pdf", contentType: "application/pdf", size: 1000 },
     });
     assert.equal(upload.status, 200);
     const created = await register({
