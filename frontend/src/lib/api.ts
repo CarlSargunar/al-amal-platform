@@ -39,8 +39,3 @@ export const del = <T>(path: string) => send<T>("DELETE", path);
 
 export const errorText = (err: unknown) => (err instanceof ApiError ? err.message : GENERAL);
 
-
-// Used by the old pages until they are removed.
-export const API_BASE = "";
-export const postForm = post;
-export const putForm = put;
