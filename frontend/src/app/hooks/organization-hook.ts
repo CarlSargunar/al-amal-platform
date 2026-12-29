@@ -1,8 +1,8 @@
 "use client";
+import { uploadFile } from "@/lib/upload";
 import { useState, useEffect } from "react";
 import { postForm } from "@/lib/api";
 import type { Address, Organization } from "@/types/organization";
-import { API_BASE } from "@/lib/api";
 import { z } from "zod";
 import { useRouter } from "next/navigation";
 
@@ -44,57 +44,6 @@ export default function useOrganizationForm() {
     address: AddressSchema,
   });
 
-  function isAllowedFile(file: File) {
-    const mime = (file.type || "").toLowerCase();
-    if (mime.startsWith("image/")) return true;
-    if (mime === "application/pdf") return true;
-    if (mime === "application/msword") return true;
-    if (
-      mime ===
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-    )
-      return true;
-
-    const name = file.name.toLowerCase();
-    if (name.endsWith(".pdf")) return true;
-    if (name.endsWith(".doc")) return true;
-    if (name.endsWith(".docx")) return true;
-    if (name.match(/\.(png|jpg|jpeg|gif|bmp|webp|svg|tiff|ico)$/)) return true;
-
-    return false;
-  }
-
-  async function uploadFileToS3(file: File) {
-    console.log("Starting upload to S3...");
-    try {
-      const response = await fetch(`${API_BASE}/api/organizations/upload-url`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ filename: file.name, contentType: file.type }),
-      });
-
-      console.log("Response from upload-url:", response.status);
-      if (!response.ok) throw new Error(await response.text());
-
-      const { url, key } = await response.json();
-      console.log("Signed URL:", url);
-
-      const put = await fetch(url, {
-        method: "PUT",
-        body: file,
-        headers: { "Content-Type": file.type },
-      });
-
-      console.log("S3 PUT status:", put.status);
-
-      return key as string;
-    } catch (err) {
-      console.error("uploadFileToS3 error:", err);
-      throw err;
-    }
-  }
-
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -114,17 +63,10 @@ export default function useOrganizationForm() {
         return;
       }
 
-      if (
-        !isAllowedFile(registrationCertificate) ||
-        !isAllowedFile(professionalLicense)
-      ) {
-        setError("Files must be images, PDF, or Word documents (.doc, .docx)");
-        return;
-      }
 
 
-      const registrationKey = await uploadFileToS3(registrationCertificate);
-      const licenseKey = await uploadFileToS3(professionalLicense);
+      const registrationKey = await uploadFile("/api/organizations/upload-url", registrationCertificate);
+      const licenseKey = await uploadFile("/api/organizations/upload-url", professionalLicense);
 
       const payload = {
         name,
@@ -152,8 +94,8 @@ export default function useOrganizationForm() {
       setRegistrationCertificate(null);
       setProfessionalLicense(null);
       localStorage.removeItem("organizationDraft");
-    } catch {
-      setError("Failed to create organization");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "تعذر إرسال الطلب");
     } finally {
       setSubmitting(false);
     }

@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { useForm } from 'react-hook-form';
 import { PatientFormData, patientSchema } from '../validation/patient';
 import { API_BASE, postForm, putForm } from '@/lib/api';
+import { uploadFile } from '@/lib/upload';
 import { useRouter } from 'next/navigation';
 import { Patient } from '@/types/patient';
 
@@ -35,45 +36,25 @@ export function usePatientForm() {
   });
 
   useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/patient/prosthetic`)
+    fetch(`${API_BASE}/api/patient/prosthetic`)
       .then((res) => res.json())
       .then((data) => {
         setProsthetic(data.prostheticTypes);
       });
   }, []);
-  const uploadFile = (file: File) => {
-    setSubmitting(true);
-    return fetch(`${API_BASE}/api/patient/upload-patient-files`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ filename: file.name, fileType: file.type }),
-    }).then((res) => res.json());
-  };
-
   const onSubmit = (data: PatientFormData) => {
-    console.log('done');
     if (!medicalReport) {
       toast.error('يرجى إرفاق التقرير الطبي قبل الإرسال');
       return;
     }
 
-    uploadFile(medicalReport)
-      .then((res) => {
-        const { url, key } = res;
-        return fetch(url, {
-          method: 'PUT',
-          headers: { 'Content-Type': medicalReport.type },
-          body: medicalReport,
-        }).then(() => key);
-      })
+    setSubmitting(true);
+    uploadFile('/api/patient/upload-patient-files', medicalReport)
       .then((key) => {
-        console.log(key);
         const payload = {
           ...data,
           medical_reports_url: key,
         };
-        console.log(payload);
         return postForm<Patient>(`/api/patient/register`, payload);
       })
       .then((patient) => {
@@ -216,22 +197,12 @@ export function useUpdatePatientForm() {
     resolver: zodResolver(patientSchema),
   });
   useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/patient/prosthetic`)
+    fetch(`${API_BASE}/api/patient/prosthetic`)
       .then((res) => res.json())
       .then((data) => {
         setProsthetic(data.prostheticTypes);
       });
   }, []);
-
-  const uploadFile = (file: File) => {
-    setSubmitting(true);
-    return fetch(`${API_BASE}/api/patient/upload-patient-files`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ filename: file.name, fileType: file.type }),
-    }).then((res) => res.json());
-  };
 
   const onSubmit = (data: PatientFormData) => {
     setSubmitting(true);
@@ -242,7 +213,6 @@ export function useUpdatePatientForm() {
         medical_reports_url: key,
       };
 
-      console.log(payload);
       if (key) {
         setUploadedFileName(key.split('/').pop() || null);
       }
@@ -275,15 +245,7 @@ export function useUpdatePatientForm() {
     };
 
     if (medicalReport) {
-      uploadFile(medicalReport)
-        .then((res) => {
-          const { url, key } = res;
-          return fetch(url, {
-            method: 'PUT',
-            headers: { 'Content-Type': medicalReport.type },
-            body: medicalReport,
-          }).then(() => key);
-        })
+      uploadFile('/api/patient/upload-patient-files', medicalReport)
         .then((key) => handleUpdate(key))
         .catch((err) => {
           console.error(err);

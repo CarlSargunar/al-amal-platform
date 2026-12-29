@@ -183,7 +183,7 @@ export default function OrganizationForm() {
               <input
                 id="registrationFile"
                 type="file"
-                accept=".pdf,.doc,.docx,image/*"
+                accept="application/pdf,image/jpeg,image/png"
                 className="hidden"
                 onChange={(e) =>
                   setRegistrationCertificate(e.target.files?.[0] || null)
@@ -227,7 +227,7 @@ export default function OrganizationForm() {
                   <input
                     id="professionalLicense"
                     type="file"
-                    accept=".pdf,.doc,.docx,image/*"
+                    accept="application/pdf,image/jpeg,image/png"
                     onChange={(e) =>
                       setProfessionalLicense(e.target.files?.[0] || null)
                     }

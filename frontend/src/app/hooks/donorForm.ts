@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { DonorFormData, donorSchema } from '@/app/validation/donor';
 import { useRouter } from 'next/navigation';
+import { API_BASE } from '@/lib/api';
 
 interface ErrorState {
   message: string;
@@ -25,7 +26,7 @@ export const useDonorForm = () => {
 
     try {
       const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/donor/form`,
+        `${API_BASE}/api/donor/form`,
         {
           method: 'POST',
           credentials: 'include',

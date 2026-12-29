@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { donationSchema, DonationFormData } from '@/app/validation/donation';
 import type { Stripe, StripeCardElement } from '@stripe/stripe-js';
+import { API_BASE } from '@/lib/api';
 
 interface ErrorState {
   message: string;
@@ -30,7 +31,7 @@ export const useDonationForm = () => {
 
     try {
       const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/donor/create-payment`,
+        `${API_BASE}/api/donor/create-payment`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

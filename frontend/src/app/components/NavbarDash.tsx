@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { UserRound, ChevronDown } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { endSession } from '@/lib/session';
 
 export default function NavbarDash() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -20,16 +21,7 @@ export default function NavbarDash() {
   const logout = async () => {
     setDropdownOpen(false);
 
-    localStorage.removeItem('id');
-    localStorage.removeItem('role');
-    localStorage.removeItem('username');
-    localStorage.removeItem('status');
-    localStorage.removeItem('orgId');
-    localStorage.removeItem('donorId');
-    await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/logout`, {
-      method: 'POST',
-      credentials: 'include',
-    });
+    await endSession();
     router.push('/pages/auth/login');
   };
 

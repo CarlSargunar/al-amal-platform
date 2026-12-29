@@ -1,6 +1,6 @@
 "use client";
 
-import { API_BASE } from "@/lib/api";
+import { API_BASE, putForm } from "@/lib/api";
 import { EyeIcon, Trash2, UserCheck, X } from "lucide-react";
 import { useState, useEffect } from "react";
 
@@ -37,18 +37,15 @@ export default function RecentRequests({ orgId }: { orgId: string }) {
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [showGrantModal, setShowGrantModal] = useState(false);
 
-  const [availableSizes, setAvailableSizes] = useState<
-    { size: string; count: number }[]
-  >([]);
-  const [selectedSize, setSelectedSize] = useState<string>("");
-  const [quantity, setQuantity] = useState(1);
+  const [choices, setChoices] = useState<InventoryItem[]>([]);
+  const [chosenId, setChosenId] = useState<number | null>(null);
+  const [granting, setGranting] = useState(false);
   const [deliveryDate, setDeliveryDate] = useState<string>(
     new Date().toISOString().slice(0, 10)
   );
-  const [inventory, setInventory] = useState<InventoryItem[]>([]);
 
   useEffect(() => {
-    fetch(`${API_BASE}/api/requests/${orgId}/recent/?limit=5`, {
+    fetch(`${API_BASE}/api/requests/${orgId}/recent?limit=5`, {
       credentials: "include",
     })
       .then((res) => res.json())
@@ -74,25 +71,11 @@ export default function RecentRequests({ orgId }: { orgId: string }) {
       { credentials: "include" }
     );
     const data: InventoryItem[] = await res.json();
-    setInventory(data);
-
-    const related = data.filter(
-      (inv) => inv.name === selected.patient.disability_type
+    const available = data.filter(
+      (inv) => inv.name === selected.patient.disability_type && inv.quantity > 0
     );
-
-    const sizeCounts: Record<string, number> = {};
-    related.forEach((inv) => {
-      const size = inv.details?.size ? String(inv.details.size) : "غير محدد";
-      sizeCounts[size] = (sizeCounts[size] || 0) + 1;
-    });
-
-    const sizes = Object.entries(sizeCounts).map(([size, count]) => ({
-      size,
-      count: related[0].quantity,
-    }));
-
-    setAvailableSizes(sizes);
-    setSelectedSize(sizes[0]?.size || "");
+    setChoices(available);
+    setChosenId(available[0]?.id ?? null);
 
     setShowDetailsModal(false);
     setShowGrantModal(true);
@@ -119,56 +102,24 @@ export default function RecentRequests({ orgId }: { orgId: string }) {
   };
 
   const handleConfirmGrant = async () => {
-    if (!selected) return;
-
-    const prosthetic = inventory.find(
-      (p) =>
-        p.name === selected.patient.disability_type &&
-        (!p.details?.size || p.details.size === selectedSize)
-    );
-
-    if (!prosthetic) {
+    if (!selected || granting) return;
+    if (chosenId === null) {
       alert("لا يوجد طرف متاح بالمواصفات المطلوبة.");
       return;
     }
 
+    setGranting(true);
     try {
-      // 1️⃣ Update the request status
-      const res = await fetch(
-        `${API_BASE}/api/requests/${selected.id}/status`,
-        {
-          method: "PUT",
-          credentials: "include",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            status: "COMPLETED",
-            inventory_id: prosthetic.id,
-          }),
-        }
-      );
-      if (!res.ok) throw new Error(await res.text());
-
-      // 2️⃣ Decrease prosthetic quantity
-      const newQuantity = prosthetic.quantity - 1;
-      await fetch(`${API_BASE}/api/prosthetics/update`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          oldName: prosthetic.name,
-          details: prosthetic.details,
-          newName: prosthetic.name,
-          newDetails: prosthetic.details,
-          quantity: newQuantity,
-        }),
+      // The server lowers the stock in the same step.
+      await putForm(`/api/requests/${selected.id}/status`, {
+        status: "COMPLETED",
+        inventory_id: chosenId,
       });
-
       alert("تم منح الطرف وتحديث الطلب بنجاح ✅");
     } catch (err) {
-      console.error(err);
-      alert("حدث خطأ أثناء منح الطرف.");
+      alert(err instanceof Error ? err.message : "حدث خطأ أثناء منح الطرف.");
     }
-
+    setGranting(false);
     setShowGrantModal(false);
     window.location.reload();
   };
@@ -343,37 +294,23 @@ export default function RecentRequests({ orgId }: { orgId: string }) {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1">المقاس</label>
+                <label className="block text-sm font-medium mb-1">الطرف</label>
                 <select
-                  value={selectedSize}
-                  onChange={(e) => setSelectedSize(e.target.value)}
+                  value={chosenId ?? ""}
+                  onChange={(e) => setChosenId(Number(e.target.value))}
                   className="w-full border rounded-lg px-3 py-2"
                 >
-                  {availableSizes.length === 0 ? (
-                    <option value="">لا توجد مقاسات متاحة</option>
+                  {choices.length === 0 ? (
+                    <option value="">لا توجد أطراف متاحة</option>
                   ) : (
-                    availableSizes.map(({ size, count }) => (
-                      <option key={size} value={size}>
-                        {`${size} (${count} ${
-                          count > 1 ? "قطع متاحة" : "قطعة متاحة"
-                        })`}
+                    choices.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {`${Object.values(item.details ?? {}).join("، ") || "بدون تفاصيل"} (المتوفر: ${item.quantity})`}
                       </option>
                     ))
                   )}
                 </select>
               </div>
-
-              {/* <div>
-                <label className="block text-sm font-medium mb-1">الكمية</label>
-                <input
-                  type="number"
-                  min={1}
-                  value={quantity}
-                  onChange={(e) => setQuantity(Number(e.target.value))}
-                  className="w-full border rounded-lg px-3 py-2"
-                />
-              </div> */}
-
               <div>
                 <label className="block text-sm font-medium mb-1">
                   تاريخ التسليم

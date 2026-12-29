@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DOCUMENT_TYPES, MAX_FILE_BYTES } from "@/lib/upload";
 
 export const patientSchema = z.object({
   name: z.string().min(1, "الاسم مطلوب"),
@@ -36,9 +37,8 @@ export const patientSchema = z.object({
     .instanceof(File, { message: "يجب رفع ملف التقرير الطبي" })
     .refine((file) => file.size > 0, { message: "الملف فارغ" })
     .refine(
-      (file) =>
-        file.type === "application/pdf" || file.type.startsWith("image/"),
-      { message: "الملف يجب أن يكون PDF أو صورة" }
+      (file) => DOCUMENT_TYPES.includes(file.type) && file.size <= MAX_FILE_BYTES,
+      { message: "الملف يجب أن يكون PDF أو JPEG أو PNG وبحجم أقصى 10MB" }
     ).optional(),
 });
 
