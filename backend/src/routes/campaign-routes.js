@@ -18,8 +18,10 @@ import {
   campaignUpdateSchema,
 } from "../validation/campaign.js";
 
+import { imageUploadSchema } from "../validation/upload.js";
+
 const router = Router();
-router.post("/upload-url", requireOrganization, getCampaignUploadUrl);
+router.post("/upload-url", requireOrganization, validate(imageUploadSchema), getCampaignUploadUrl);
 
 router.get("/:orgId", requireOwnOrganization("orgId"), getCampaignsHandler);
 router.get("/:id/recent/campaigns", requireOwnOrganization("id"), getRecentCampaignsHandler);

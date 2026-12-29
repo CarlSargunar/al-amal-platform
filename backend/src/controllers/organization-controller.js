@@ -1,6 +1,8 @@
+import { logError } from '../utils/log.js';
 import { createOrganization } from "../services/organization-service.js";
 import {
-  generatePresignedUrl,
+  assertUploadedFile,
+  createUploadUrl,
   getSignedUrlForFile,
 } from "../services/s3-service.js";
 import { isOwnStorageKey } from "../utils/storage-key.js";
@@ -11,22 +13,7 @@ import {
 } from "../services/organization-service.js";
 
 export const getUploadUrl = async (req, res) => {
-  try {
-    const { filename, contentType } = req.body;
-
-    if (!filename)
-      return res.status(400).json({ message: "Filename required" });
-
-    const { url, key } = await generatePresignedUrl(
-      req.user.id,
-      filename,
-      contentType
-    );
-    res.json({ url, key });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Failed to generate upload URL" });
-  }
+  res.json(await createUploadUrl("organizations", req.user.id, req.body));
 };
 
 export const getOrgByIdHandler = async (req, res) => {
@@ -38,7 +25,7 @@ export const getOrgByIdHandler = async (req, res) => {
       return res.status(404).json({ message: "Organization not found" });
     res.json(org);
   } catch (err) {
-    console.error("getOrgByIdHandler error:", err);
+    logError('getOrgByIdHandler error', err);
     res.status(500).json({ message: "Internal server error" });
   }
 };
@@ -56,7 +43,7 @@ export const createOrgHandler = async (req, res, next) => {
         try {
           return JSON.parse(val);
         } catch {
-          throw new Error("Invalid JSON for address");
+          return undefined; // rejected by the schema
         }
       }
       return val;
@@ -94,6 +81,10 @@ export const createOrgHandler = async (req, res, next) => {
       professionalLicense,
     } = parsed.data;
 
+    for (const key of [registrationCertificate, professionalLicense]) {
+      if (key) await assertUploadedFile(key);
+    }
+
     const org = await createOrganization({
       name,
       type,
@@ -121,7 +112,7 @@ export const getOrgByUserHandler = async (req, res) => {
 
     res.status(200).json(org);
   } catch (error) {
-    console.error("Error fetching organization by user ID:", error);
+    logError('Error fetching organization by user ID', error);
     res.status(500).json({ message: "Internal server error" });
   }
 };
@@ -145,7 +136,7 @@ export const getOrgDocumentsHandler = async (req, res) => {
 
     res.json({ registrationUrl, licenseUrl });
   } catch (err) {
-    console.error("❌ Error while fetching org documents:", err);
+    logError('Error while fetching org documents', err);
     res.status(500).json({ message: "Error while fetching org documents" });
   }
 };
