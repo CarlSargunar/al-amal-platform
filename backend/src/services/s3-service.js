@@ -23,8 +23,10 @@ const signatures = {
 export const DOCUMENT_TYPES = Object.keys(signatures);
 export const IMAGE_TYPES = ["image/jpeg", "image/png"];
 
-const invalidFile = () =>
-  new CustomError({ message: "الملف يجب أن يكون PDF أو JPEG أو PNG وبحجم أقصى 10MB", status: 400 });
+const invalidFile = (types) => {
+  const allowed = types.includes("application/pdf") ? "PDF أو JPEG أو PNG" : "JPEG أو PNG";
+  return new CustomError({ message: `الملف يجب أن يكون ${allowed} وبحجم أقصى 10MB`, status: 400 });
+};
 
 // The type and size are part of the signature, so storage refuses anything else.
 export async function createUploadUrl(scope, userId, { filename, contentType, size }) {
@@ -56,13 +58,13 @@ export async function assertUploadedFile(key, types = DOCUMENT_TYPES) {
       start = Buffer.from(await Body.transformToByteArray());
     }
   } catch (err) {
-    if (err.name === "NotFound" || err.name === "NoSuchKey") throw invalidFile();
+    if (err.name === "NotFound" || err.name === "NoSuchKey") throw invalidFile(types);
     throw err;
   }
   const valid = start && types.some((type) => start.subarray(0, signatures[type].length).equals(signatures[type]));
   if (valid) return;
   await deleteFile(key);
-  throw invalidFile();
+  throw invalidFile(types);
 }
 
 // Signs organization documents and campaign images only. Rows saved before keys
