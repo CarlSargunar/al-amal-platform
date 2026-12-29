@@ -7,7 +7,7 @@ import { Input, Select } from "@/components/Field";
 import { Main } from "@/components/Header";
 import { Alert, Empty, Failed, Loading } from "@/components/States";
 import Table from "@/components/Table";
-import { toast } from "@/components/Toast";
+import { toast } from "sonner";
 import { errorText, post } from "@/lib/api";
 import { date, LIMBS } from "@/lib/labels";
 import { describeItem, limb, useOrganization, type StockItem } from "@/lib/organization";

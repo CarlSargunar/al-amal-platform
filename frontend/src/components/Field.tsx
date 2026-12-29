@@ -1,35 +1,34 @@
 "use client";
 
 import { useId, type ComponentProps, type ReactNode } from "react";
+import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { Input as BaseInput } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Textarea as BaseTextarea } from "@/components/ui/textarea";
 
+// shadcn's fields, joined with their label, hint and error message.
 type Common = { label: string; hint?: ReactNode; error?: string };
 
-const box =
-  "block w-full min-h-12 rounded-lg border-2 bg-white px-4 py-2 text-[1.0625rem] aria-invalid:border-red border-field";
-
-function Frame({ id, label, hint, error, children }: Common & { id: string; children: ReactNode }) {
+function Notes({ id, hint, error, children }: Omit<Common, "label"> & { id: string; children: ReactNode }) {
   return (
-    <div>
-      <label htmlFor={id} className="mb-1 block font-semibold">
-        {label}
-      </label>
-      {hint && (
-        <p id={`${id}-hint`} className="mb-2 text-base text-mute">
-          {hint}
-        </p>
-      )}
+    <>
+      {hint && <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription>}
       {children}
-      <FieldError id={id} error={error} />
-    </div>
+      <FieldError id={`${id}-error`}>{error}</FieldError>
+    </>
   );
 }
 
-function FieldError({ id, error }: { id: string; error?: string }) {
-  return error ? (
-    <p id={`${id}-error`} role="alert" className="mt-1 text-red">
-      {error}
-    </p>
-  ) : null;
+function Frame({ id, label, children, ...notes }: Common & { id: string; children: ReactNode }) {
+  return (
+    <Field role="presentation">
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <Notes id={id} {...notes}>
+        {children}
+      </Notes>
+    </Field>
+  );
 }
 
 const describe = (id: string, { hint, error }: Common) => ({
@@ -38,12 +37,12 @@ const describe = (id: string, { hint, error }: Common) => ({
   "aria-describedby": [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined,
 });
 
-export function Input({ label, hint, error, className = "", ...props }: Common & ComponentProps<"input">) {
+export function Input({ label, hint, error, ...props }: Common & ComponentProps<"input">) {
   const id = useId();
   const common = { label, hint, error };
   return (
     <Frame id={id} {...common}>
-      <input {...props} {...describe(id, common)} className={`${box} ${className}`} />
+      <BaseInput {...props} {...describe(id, common)} />
     </Frame>
   );
 }
@@ -53,11 +52,12 @@ export function Textarea({ label, hint, error, ...props }: Common & ComponentPro
   const common = { label, hint, error };
   return (
     <Frame id={id} {...common}>
-      <textarea rows={4} {...props} {...describe(id, common)} className={box} />
+      <BaseTextarea {...props} {...describe(id, common)} />
     </Frame>
   );
 }
 
+// The phone's own list, which is easier to use than one drawn by the page.
 export function Select({
   label,
   hint,
@@ -70,14 +70,14 @@ export function Select({
   const common = { label, hint, error };
   return (
     <Frame id={id} {...common}>
-      <select {...props} {...describe(id, common)} className={box}>
-        <option value="">{empty}</option>
+      <NativeSelect {...props} {...describe(id, common)}>
+        <NativeSelectOption value="">{empty}</NativeSelectOption>
         {Object.entries(options).map(([value, text]) => (
-          <option key={value} value={value}>
+          <NativeSelectOption key={value} value={value}>
             {text}
-          </option>
+          </NativeSelectOption>
         ))}
-      </select>
+      </NativeSelect>
     </Frame>
   );
 }
@@ -94,33 +94,29 @@ export function Choices({
   const id = useId();
   const common = { label, hint, error };
   return (
-    <fieldset {...describe(id, common)}>
-      <legend className="mb-1 font-semibold">{label}</legend>
-      {hint && (
-        <p id={`${id}-hint`} className="mb-2 text-base text-mute">
-          {hint}
-        </p>
-      )}
-      <div className="grid grid-cols-2 gap-2">
-        {Object.entries(options).map(([key, text]) => (
-          <label
-            key={key}
-            className="flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border-2 border-field px-4 py-2 has-checked:border-blue has-checked:bg-soft has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue"
-          >
-            <input
-              type="radio"
-              name={id}
-              value={key}
-              checked={value === key}
-              onChange={() => onChange(key)}
-              className="size-5 shrink-0 accent-blue outline-none"
-            />
-            {text}
-          </label>
-        ))}
-      </div>
-      <FieldError id={id} error={error} />
-    </fieldset>
+    <FieldSet className="gap-2">
+      <FieldLegend id={`${id}-label`}>{label}</FieldLegend>
+      <Notes id={id} hint={hint} error={error}>
+        <RadioGroup
+          {...describe(id, common)}
+          aria-labelledby={`${id}-label`}
+          dir="rtl"
+          value={value}
+          onValueChange={onChange}
+          className="grid-cols-2"
+        >
+          {Object.entries(options).map(([key, text]) => (
+            <FieldLabel
+              key={key}
+              className="min-h-14 w-full cursor-pointer items-center gap-3 rounded-lg border-2 border-input px-4 py-2 font-normal has-data-checked:border-primary has-data-checked:bg-muted has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
+            >
+              <RadioGroupItem value={key} className="focus-visible:outline-none" />
+              {text}
+            </FieldLabel>
+          ))}
+        </RadioGroup>
+      </Notes>
+    </FieldSet>
   );
 }
 
@@ -139,23 +135,25 @@ export function FileInput({
   const common = { label, hint, error };
   return (
     <Frame id={id} {...common}>
-      {/* The browser writes its own button in the language of the phone, so ours covers it. */}
-      <input
-        {...describe(id, common)}
-        type="file"
-        accept={accept.join(",")}
-        onChange={(e) => onChange(e.target.files?.[0] ?? null)}
-        className="peer sr-only"
-      />
-      <label
-        htmlFor={id}
-        aria-hidden
-        className="flex min-h-14 cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-field px-4 font-semibold text-blue peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue"
-      >
-        {file ? "اختر ملفاً آخر" : "اختر ملفاً"}
-      </label>
+      <div className="relative">
+        {/* The browser writes its own button in the language of the phone, so ours covers it. */}
+        <input
+          {...describe(id, common)}
+          type="file"
+          accept={accept.join(",")}
+          onChange={(e) => onChange(e.target.files?.[0] ?? null)}
+          className="peer sr-only"
+        />
+        <label
+          htmlFor={id}
+          aria-hidden
+          className="flex min-h-14 cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-field px-4 font-semibold text-blue peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue"
+        >
+          {file ? "اختر ملفاً آخر" : "اختر ملفاً"}
+        </label>
+      </div>
       {file && (
-        <p className="mt-1 text-base text-green">
+        <p className="text-base text-green">
           الملف المختار: <bdi>{file.name}</bdi> ({size(file.size)})
         </p>
       )}

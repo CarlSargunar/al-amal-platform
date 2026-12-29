@@ -151,25 +151,20 @@ export default function LoginPage() {
         {wait > 0 ? (
           <p className="flex min-h-11 items-center text-mute">يمكنك طلب رمز جديد بعد {wait} ثانية</p>
         ) : (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={requestCode}
-            className="min-h-11 self-start font-semibold text-blue underline"
-          >
+          <Button look="link" disabled={busy} onClick={requestCode} className="self-start">
             أرسل رمزاً جديداً
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
+        <Button
+          look="link"
           onClick={() => {
             setStep("email");
             setError(undefined);
           }}
-          className="min-h-11 self-start text-blue underline"
+          className="self-start font-normal"
         >
           تغيير البريد الإلكتروني
-        </button>
+        </Button>
       </div>
     </form>
   );

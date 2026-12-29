@@ -5,7 +5,7 @@ import Button, { ButtonLink } from "@/components/Button";
 import Dialog from "@/components/Dialog";
 import { Select } from "@/components/Field";
 import { Alert, Failed, Loading } from "@/components/States";
-import { toast } from "@/components/Toast";
+import { toast } from "sonner";
 import { errorText, put } from "@/lib/api";
 import { describeItem, limb, useOrganization, type OrgRequest, type StockItem } from "@/lib/organization";
 import { useLoad } from "@/lib/useLoad";

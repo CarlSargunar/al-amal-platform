@@ -6,7 +6,7 @@ import Button from "@/components/Button";
 import { Choices, FileInput, Input, Select } from "@/components/Field";
 import { Main } from "@/components/Header";
 import { Alert, Failed, Loading } from "@/components/States";
-import { toast } from "@/components/Toast";
+import { toast } from "sonner";
 import { ApiError, errorText, get, post, put } from "@/lib/api";
 import { CITIES, GENDERS, LIMBS } from "@/lib/labels";
 import { canEdit, type PatientRequest } from "@/lib/patient";
@@ -271,14 +271,14 @@ export default function RequestPage() {
                     <dd className="wrap-anywhere font-semibold">{value}</dd>
                   </div>
                   <dd>
-                    <button
-                      type="button"
+                    <Button
+                      look="link"
                       onClick={() => go(to)}
-                      className="min-h-11 px-2 text-blue underline"
+                      className="px-2 font-normal"
                       aria-label={`تعديل ${name}`}
                     >
                       تعديل
-                    </button>
+                    </Button>
                   </dd>
                 </div>
               ))}

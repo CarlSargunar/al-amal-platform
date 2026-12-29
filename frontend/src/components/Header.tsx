@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { endSession } from "@/lib/session";
-import { toast } from "./Toast";
+import { toast } from "sonner";
 
 const linkStyle = "inline-flex min-h-11 items-center whitespace-nowrap";
 
