@@ -29,6 +29,7 @@ export const getMyDonationsService = async (userId) => {
 
   const formattedDonations = donations.map((d) => ({
     amount: d.amount,
+    refunded: d.refunded_cents / 100,
     date: d.donated_at,
     campaign: d.campaigns.title,
     organization: d.campaigns.organization.name,
