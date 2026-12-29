@@ -1,3 +1,4 @@
+import { logError } from '../utils/log.js';
 import prisma from "../config/db.js";
 import { createPayment } from "../services/stripe.js";
 
@@ -5,8 +6,8 @@ const handleCreatePayment = async (req, res) => {
     try {
         const { amount, campaigns_id } = req.body;
 
-        const campaign = await prisma.campaigns.findUnique({
-            where: { id: campaigns_id },
+        const campaign = await prisma.campaigns.findFirst({
+            where: { id: campaigns_id, organization: { approval: "APPROVED" } },
             select: { id: true, status: true },
         });
         if (!campaign) {
@@ -29,7 +30,7 @@ const handleCreatePayment = async (req, res) => {
             paymentIntentId: paymentIntent.id,
         });
     } catch (err) {
-        console.error('handleCreatePayment error:', err);
+        logError('handleCreatePayment error', err);
         res.status(500).json({ message: "failed to create payment" });
     }
 }

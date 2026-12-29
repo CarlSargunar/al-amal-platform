@@ -329,7 +329,7 @@ export default function EditPatientForm({
             <div className="border-2 border-dashed border-blue-300 rounded-lg p-6 bg-blue-50/30 text-center">
               <input
                 type="file"
-                accept="application/pdf,image/*"
+                accept="application/pdf,image/jpeg,image/png"
                 className="hidden"
                 id="medicalReport"
                 onChange={(e) => {

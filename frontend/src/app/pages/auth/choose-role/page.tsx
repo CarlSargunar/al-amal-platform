@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { User, Building, Heart } from 'lucide-react';
 import RoleCard from '../../../components/RoleCard';
 import { useRouter } from 'next/navigation';
+import { API_BASE } from '@/lib/api';
 
 export default function ChooseRole() {
   const [loading, setLoading] = useState(false);
@@ -17,7 +18,7 @@ export default function ChooseRole() {
       setError(null);
 
       const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/roles/assign-role`,
+        `${API_BASE}/api/roles/assign-role`,
         {
           method: 'POST',
           headers: {

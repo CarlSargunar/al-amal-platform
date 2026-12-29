@@ -37,7 +37,8 @@ enum UserRole {
 
 model EmailVerifications {
   id                Int      @id @default(autoincrement())
-  verification_code String
+  code_hash         String
+  attempts          Int      @default(0)
   is_used           Boolean  @default(false)
   created_at        DateTime @default(now())
   expires_at        DateTime
@@ -46,6 +47,18 @@ model EmailVerifications {
 
   user_id Int
   user    User @relation(fields: [user_id], references: [id])
+
+  @@index([user_id])
+}
+
+// Counters shared by every server instance. Keys are keyed hashes, so no email or
+// IP address is stored.
+model RateLimit {
+  key       String   @id
+  count     Int
+  resets_at DateTime
+
+  @@index([resets_at])
 }
 
 model Patient {
@@ -82,8 +95,17 @@ enum ProstheticType {
   LEFT_FOOT
 }
 
+// Only APPROVED organizations can see patients or be shown to donors. Changed only by
+// src/scripts/organizations.js; no API route writes it.
+enum OrganizationApproval {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model Organization{
   id Int @id @default(autoincrement())
+  approval OrganizationApproval @default(PENDING)
   name String
   phone String
   type String
@@ -169,6 +191,8 @@ model Donations {
   donated_at DateTime @default(now())
   paymentMethod String
   stripePaymentId String? @unique
+  // Total refunded so far, in cents, as reported by Stripe.
+  refunded_cents Int @default(0)
 
   donor_id Int
   donor    Donor @relation(fields: [donor_id], references: [id])

@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { API_BASE } from '@/lib/api';
+import { startSession } from '@/lib/session';
 import sendOTP from '../utils/otp';
 import { loginSchema, otpSchema } from '../validation/otp';
 
@@ -19,6 +21,7 @@ export const useOTP = (
 ) => {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const verifying = useRef(false);
 
   const handleSendOTP = async () => {
     setError(null);
@@ -30,7 +33,6 @@ export const useOTP = (
     setLoading(true);
     try {
       const { status, data } = await sendOTP(email);
-      console.log(data);
 
       if (status !== 200) {
         setError({
@@ -56,9 +58,9 @@ export const useOTP = (
     try {
       setLoading(true);
       setError(null);
-      const { status } = await sendOTP(email);
+      const { status, data } = await sendOTP(email);
       if (status !== 200) {
-        setError({ message: 'فشل إرسال الكود', color: 'red' });
+        setError({ message: data.message || 'فشل إرسال الكود', color: 'red' });
       } else {
         setError({ message: 'تم إرسال الرمز مجددًا', color: 'green' });
       }
@@ -69,62 +71,40 @@ export const useOTP = (
     }
   };
 
-const handleVerify = async () => {
-  const otp = code.join('');
-  const validation = otpSchema.safeParse({ code: otp });
-  if (!validation.success) {
-    setError({ message: validation.error.issues[0].message, color: 'red' });
-    return;
-  }
-
-  setLoading(true);
-  try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/otp/verify`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: email, code: otp }),
-      credentials: 'include',
-    });
-
-    const data = await res.json();
-    if (res.status !== 200) {
-      setError({ message: 'الكود غير صحيح أو مستخدم من قبل', color: 'red' });
+  const handleVerify = async () => {
+    // The code works once. A second click must not send it again.
+    if (verifying.current) return;
+    const otp = code.join('');
+    const validation = otpSchema.safeParse({ code: otp });
+    if (!validation.success) {
+      setError({ message: validation.error.issues[0].message, color: 'red' });
       return;
     }
 
-    localStorage.setItem('id', data.id?.toString() || '');
-    localStorage.setItem('role', data.role || '');
-    localStorage.setItem('username', data.username || '');
-    localStorage.setItem('status', data.status || '');
-
-    if (data.role === 'ORGANIZATION') {
-      const orgRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/organizations/by-user/${data.id}`, {
-        credentials: 'include',
+    verifying.current = true;
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/otp/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: email, code: otp }),
       });
-      if (orgRes.ok) {
-        const org = await orgRes.json();
-        localStorage.setItem('orgId', org.id.toString());
+
+      const data = await res.json();
+      if (!res.ok) {
+        setError({ message: data.message || 'الرمز غير صحيح أو منتهي الصلاحية', color: 'red' });
+        return;
       }
+
+      router.push(await startSession(data));
+      setError({ message: 'تم تسجيل الدخول بنجاح', color: 'green' });
+    } catch {
+      setError({ message: 'حدث خطأ في الاتصال بالسيرفر', color: 'red' });
+    } finally {
+      verifying.current = false;
+      setLoading(false);
     }
-
-    if (data.status === 'PENDING' && !data.role) {
-      router.push('/pages/auth/choose-role');
-    } else if (data.status === 'PENDING' && data.role) {
-      router.push(`/pages/forms/${data.role.toLowerCase()}`);
-    } else if (data.status === 'ACTIVE') {
-      router.push(`/pages/dashboards/${data.role?.toLowerCase() || ''}`);
-    }
-
-    setError({ message: 'تم تسجيل الدخول بنجاح', color: 'green' });
-
-  } catch (err) {
-    console.error(err);
-    setError({ message: 'حدث خطأ في الاتصال بالسيرفر', color: 'red' });
-  } finally {
-    setLoading(false);
-  }
-};
-
+  };
 
   return { loading, handleSendOTP, handleVerify, resendOTP };
 };

@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { API_BASE } from '@/lib/api';
 
 export interface MyDonation {
   amount: number;
@@ -16,7 +17,7 @@ export const useMyDonations = () => {
   useEffect(() => {
     const fetchDonations = async () => {
       try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/donor/my-donations`, {
+        const res = await fetch(`${API_BASE}/api/donor/my-donations`, {
           credentials: 'include',
         });
         if (!res.ok) throw new Error('Failed to fetch donations');

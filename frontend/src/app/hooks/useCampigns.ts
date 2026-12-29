@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { API_BASE } from '@/lib/api';
 
 export interface Campaign {
   id: number;
@@ -25,7 +26,7 @@ export const useCampigns = () => {
     const fetchCampaigns = async () => {
       try {
         const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/donor/dashboard`,
+          `${API_BASE}/api/donor/dashboard`,
           {
             method: 'GET',
             credentials: 'include',

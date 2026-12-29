@@ -34,8 +34,3 @@ export const patientSchema = z.object({
 export const patientUpdateSchema = patientSchema.extend({
   medical_reports_url: z.string().optional(),
 });
-
-export const patientUploadSchema = z.object({
-  filename: z.string().min(1),
-  fileType: z.string(),
-});

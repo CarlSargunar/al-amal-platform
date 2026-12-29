@@ -1,5 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { startSession } from '@/lib/session';
+import { API_BASE } from '@/lib/api';
 
 interface ErrorState {
   message: string;
@@ -8,15 +10,20 @@ interface ErrorState {
 
 export const useMagicLink = (setError: React.Dispatch<React.SetStateAction<ErrorState | null>>) => {
   const router = useRouter();
+  const sent = useRef(false);
 
   useEffect(() => {
     const urlToken = new URLSearchParams(window.location.search).get('token');
-    if (!urlToken) return;
+    // The link works once, and React runs effects twice in development.
+    if (!urlToken || sent.current) return;
+    sent.current = true;
+    // Keeps the token out of the browser history.
+    window.history.replaceState(null, '', window.location.pathname);
 
     const verifyMagicLink = async (token: string) => {
       try {
         const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/otp/magic-link`,
+          `${API_BASE}/api/otp/magic-link`,
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -35,31 +42,8 @@ export const useMagicLink = (setError: React.Dispatch<React.SetStateAction<Error
           return;
         }
 
-        localStorage.setItem('id', data.id?.toString() || '');
-        localStorage.setItem('role', data.role || '');
-        localStorage.setItem('username', data.username || '');
-        localStorage.setItem('status', data.status || '');
-
-        if (data.role === 'ORGANIZATION') {
-          const orgRes = await fetch(
-            `${process.env.NEXT_PUBLIC_API_URL}/api/organizations/by-user/${data.id}`,
-            { credentials: 'include' }
-          );
-          if (orgRes.ok) {
-            const org = await orgRes.json();
-            localStorage.setItem('orgId', org.id.toString());
-          }
-        }
-
-        if (data.status === 'PENDING' && !data.role) {
-          router.push('/pages/auth/choose-role');
-        } else if (data.status === 'PENDING' && data.role) {
-          router.push(`/pages/forms/${data.role.toLowerCase()}`);
-        } else if (data.status === 'ACTIVE') {
-          router.push(`/pages/dashboards/${data.role?.toLowerCase() || ''}`);
-        }
-      } catch (err) {
-        console.error(err);
+        router.push(await startSession(data));
+      } catch {
         setError({ message: 'حدث خطأ في الاتصال بالسيرفر', color: 'red' });
       }
     };

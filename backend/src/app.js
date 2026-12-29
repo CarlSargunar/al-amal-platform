@@ -27,9 +27,11 @@ app.use(
   cors({
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
-      if (/^http:\/\/localhost:\d+$/.test(origin)) return callback(null, true);
-      if (allowedOrigins.includes(origin)) return callback(null, true);
-      return callback(new Error(`Origin ${origin} not allowed by CORS`));
+      const isLocal =
+        process.env.NODE_ENV === "development" &&
+        /^http:\/\/localhost:\d+$/.test(origin);
+      // Without the CORS headers, the browser keeps the response from the page.
+      callback(null, isLocal || allowedOrigins.includes(origin));
     },
     credentials: true,
   })

@@ -19,8 +19,6 @@ export default function OrganizationDashboardPage() {
 
     const fetchOrg = async () => {
       try {
-        console.log("orgId", orgId);
-
         const res = await fetch(`${API_BASE}/api/organizations/${orgId}`, {
           credentials: "include",
         });

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { endSession } from "@/lib/session";
 
 type Props = { orgId: string; orgName?: string };
 
@@ -11,17 +12,12 @@ export default function NavBar({ orgId, orgName = "المؤسسة" }: Props) {
   const router = useRouter();
 
   const logout = async () => {
-    localStorage.removeItem("id");
-    localStorage.removeItem("role");
-    localStorage.removeItem("username");
-    localStorage.removeItem("status");
-    localStorage.removeItem("orgId");
-    localStorage.removeItem("donorId");
-    await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/logout`, {
-      method: "POST",
-      credentials: "include",
-    });
-    router.push("/pages/auth/login");
+    try {
+      await endSession();
+      router.push("/pages/auth/login");
+    } catch {
+      alert('تعذر تسجيل الخروج. تحقق من الاتصال وحاول مرة أخرى.');
+    }
   };
 
   useEffect(() => {

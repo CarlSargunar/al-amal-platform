@@ -11,6 +11,7 @@ async function main() {
     const newOrg = await prisma.organization.create({
         data: {
             name: "test org",
+            approval: "APPROVED",
             phone: "970591234567",
             type: "test",
             address: { state: "Gaza", street: "Gaza", city: "Gaza" },

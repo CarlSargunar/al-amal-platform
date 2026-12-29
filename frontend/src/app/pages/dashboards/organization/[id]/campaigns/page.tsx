@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, postForm, putForm } from "@/lib/api";
+import { IMAGE_TYPES, uploadFile } from "@/lib/upload";
 import { useParams } from "next/navigation";
 
 type CampaignItem = {
@@ -32,8 +33,6 @@ export default function CampaignsPage() {
 
   useEffect(() => {
     async function fetchCampaigns() {
-      console.log(params);
-
       const res = await fetch(`${API_BASE}/api/campaigns/${params.id}`, {
         credentials: "include",
       });
@@ -75,38 +74,14 @@ export default function CampaignsPage() {
       .catch(console.error);
   }
 
-  async function uploadFileToS3(file: File) {
-    const res = await fetch(`${API_BASE}/api/campaigns/upload-url`, {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ filename: file.name, contentType: file.type }),
-    });
-
-    if (!res.ok) throw new Error("Failed to get upload URL");
-
-    const { url, key } = await res.json();
-
-    const put = await fetch(url, {
-      method: "PUT",
-      body: file,
-      headers: { "Content-Type": file.type },
-    });
-
-    if (!put.ok) throw new Error("Failed to upload to S3");
-
-    return key;
-  }
-
   async function handleSubmit() {
     let imageKey = formData.image || "";
 
     if (selectedFile) {
       try {
-        imageKey = await uploadFileToS3(selectedFile);
+        imageKey = await uploadFile("/api/campaigns/upload-url", selectedFile, IMAGE_TYPES);
       } catch (err) {
-        console.error(err);
-        return alert("Failed to upload image");
+        return alert(err instanceof Error ? err.message : "تعذر رفع الصورة");
       }
     }
 
@@ -115,21 +90,13 @@ export default function CampaignsPage() {
       image: imageKey,
     };
 
-    const url = selectedCampaign
-      ? `${API_BASE}/api/campaigns/${selectedCampaign.id}`
-      : `${API_BASE}/api/campaigns`;
-
-    const method = selectedCampaign ? "PUT" : "POST";
-
-    fetch(url, {
-      method,
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    })
-      .then((res) => res.json())
-      .then(() => window.location.reload())
-      .catch(console.error);
+    try {
+      if (selectedCampaign) await putForm(`/api/campaigns/${selectedCampaign.id}`, payload);
+      else await postForm("/api/campaigns", payload);
+      window.location.reload();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "تعذر حفظ الحملة");
+    }
   }
 
   return (
@@ -229,7 +196,7 @@ export default function CampaignsPage() {
                 <label className="block mb-1 font-medium">الصورة</label>
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png"
                   onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
                   className="border p-2 rounded w-full"
                 />

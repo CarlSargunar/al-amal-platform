@@ -1,3 +1,4 @@
+import { logError } from '../utils/log.js';
 import {
   getRecentCampaigns,
   getCampaignForOrg,
@@ -9,31 +10,17 @@ import {
 } from "../services/campaign-service.js";
 
 import {
-  generatePresignedUrl,
+  assertUploadedFile,
+  createUploadUrl,
   getSignedUrlForFile,
+  IMAGE_TYPES,
 } from "../services/s3-service.js";
 import { CustomError } from "../middlewares/error.js";
 import { parseId, parseLimit } from "../utils/params.js";
 import { isOwnStorageKey } from "../utils/storage-key.js";
 
 export const getCampaignUploadUrl = async (req, res) => {
-  try {
-    const { filename, contentType } = req.body;
-    if (!filename || !contentType)
-      return res
-        .status(400)
-        .json({ message: "Filename and contentType required" });
-
-    const { url, key } = await generatePresignedUrl(
-      req.user.id,
-      filename,
-      contentType
-    );
-    res.json({ url, key });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Failed to generate upload URL" });
-  }
+  res.json(await createUploadUrl("organizations", req.user.id, req.body));
 };
 
 export const getRecentCampaignsHandler = async (req, res) => {
@@ -43,7 +30,7 @@ export const getRecentCampaignsHandler = async (req, res) => {
     const items = await getRecentCampaignsByOrg(id, parseLimit(limit, 5));
     res.json(items);
   } catch (err) {
-    console.error("getRecentCampaignsHandler error:", err);
+    logError('getRecentCampaignsHandler error', err);
     res.status(500).json({ message: "Internal server error" });
   }
 };
@@ -64,7 +51,7 @@ export async function getActiveCampaignsHandler(req, res) {
 
     res.json(withUrls);
   } catch (err) {
-    console.error("Error fetching active campaigns:", err);
+    logError('Error fetching active campaigns', err);
     res.status(500).json({ message: "خطأ في استرجاع الحملات" });
   }
 }
@@ -82,20 +69,21 @@ export const getCampaignsHandler = async (req, res) => {
 
     res.json(campaignsWithUrls);
   } catch (err) {
-    console.error("❌ Error fetching campaigns:", err);
+    logError('Error fetching campaigns', err);
     res.status(500).json({ message: "خطأ في جلب الحملات" });
   }
 };
 
-const assertOwnImage = (image, userId) => {
+const assertOwnImage = async (image, userId) => {
   if (!isOwnStorageKey(image, "organizations", userId)) {
     throw new CustomError({ message: "Invalid image", status: 400 });
   }
+  await assertUploadedFile(image, IMAGE_TYPES);
 };
 
 export const createCampaignHandler = async (req, res) => {
   const { image } = req.body;
-  if (image) assertOwnImage(image, req.user.id);
+  if (image) await assertOwnImage(image, req.user.id);
 
   const newCampaign = await createCampaign({
     ...req.body,
@@ -114,7 +102,7 @@ export const updateCampaignHandler = async (req, res) => {
 
   // The edit form sends the current key back when the image hasn't changed.
   const { image } = req.body;
-  if (image && image !== campaign.image) assertOwnImage(image, req.user.id);
+  if (image && image !== campaign.image) await assertOwnImage(image, req.user.id);
 
   res.json(await updateCampaign(id, orgId, req.body));
 };

@@ -262,7 +262,7 @@ export default function PatientForm() {
                <div className="border-2 border-dashed border-blue-300 rounded-lg p-6 bg-blue-50/30 text-center">
     <input
       type="file"
-      accept="application/pdf,image/*"
+      accept="application/pdf,image/jpeg,image/png"
       className="hidden"
       id="medicalReport"
       {...register('medical_reports_url')}
@@ -297,7 +297,7 @@ export default function PatientForm() {
       </p>
 
       <p className="text-xs text-gray-500 mt-1">
-        يُرجى دمج جميع التقارير في ملف واحد بصيغة PDF أو رفع صورة واحدة (بحد أقصى 5MB)
+        يُرجى دمج جميع التقارير في ملف واحد بصيغة PDF أو رفع صورة واحدة (بحد أقصى 10MB)
       </p>
     </label>
 

@@ -9,10 +9,20 @@ const hasRole = (role) => (req, res, next) =>
 export const requireRole = (role) => [authenticateToken, hasRole(role)];
 
 // Role plus a completed organization profile: req.user.organization is set.
-export const requireOrganization = [
+// Pending and rejected organizations pass, so use this only for their own profile.
+const requireOrganizationProfile = [
   ...requireRole('ORGANIZATION'),
   (req, res, next) => (req.user.organization ? next() : forbidden(res)),
 ];
+
+const approved = (req, res, next) =>
+  req.user.organization.approval === 'APPROVED'
+    ? next()
+    : res.status(403).json({ error: 'Forbidden', code: 'ORGANIZATION_NOT_APPROVED' });
+
+// An organization that an admin has approved. Required for anything involving
+// patients, stock or campaigns.
+export const requireOrganization = [...requireOrganizationProfile, approved];
 
 // Role plus a completed donor profile: req.user.donor is set.
 export const requireDonor = [
@@ -20,13 +30,22 @@ export const requireDonor = [
   (req, res, next) => (req.user.donor ? next() : forbidden(res)),
 ];
 
-// The organization id in the URL must be the caller's own.
+const ownOrganization = (param) => (req, res, next) =>
+  Number(req.params[param]) === req.user.organization.id
+    ? next()
+    : forbidden(res);
+
+// The organization id in the URL must be the caller's own, and approved.
 export const requireOwnOrganization = (param) => [
-  ...requireOrganization,
-  (req, res, next) =>
-    Number(req.params[param]) === req.user.organization.id
-      ? next()
-      : forbidden(res),
+  ...requireOrganizationProfile,
+  ownOrganization(param),
+  approved,
+];
+
+// The caller's own organization profile, also while it waits for approval.
+export const requireOwnOrganizationProfile = (param) => [
+  ...requireOrganizationProfile,
+  ownOrganization(param),
 ];
 
 // The user id in the URL must be the caller's own.

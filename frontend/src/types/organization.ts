@@ -8,6 +8,7 @@ export type Address = {
 
 export type Organization = {
   id?: number;
+  approval?: "PENDING" | "APPROVED" | "REJECTED";
   name: string;
   phone?: string;
   type?: string;

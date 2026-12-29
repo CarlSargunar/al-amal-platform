@@ -1,6 +1,6 @@
 "use client";
 
-import { API_BASE } from "@/lib/api";
+import { API_BASE, postForm } from "@/lib/api";
 import { Trash2, Plus, Minus, Edit } from "lucide-react";
 import { useState, useEffect } from "react";
 import { AddProstheticButton } from "@/app/components/prosthetics/AddProstheticButton ";
@@ -52,7 +52,6 @@ export default function InventoryPage() {
 
         const inventoryData: InventoryItem[] = await inventoryRes.json();
         const grantedData: InventoryItem[] = await grantedRes.json();
-        console.log("grantedData", grantedData);
 
         setItems(
           inventoryData.map((item) => ({
@@ -89,33 +88,8 @@ export default function InventoryPage() {
 
   async function handleSaveEdit() {
     if (!editItem) return;
-
-    try {
-      await fetch(`${API_BASE}/api/prosthetics/update`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          oldName: editItem.name,
-          details: editItem.details,
-          newName: editName,
-          newDetails: editDetails,
-          quantity: editItem.quantity,
-        }),
-      });
-
-      setItems((prev) =>
-        prev.map((p) =>
-          p.id === editItem.id
-            ? { ...p, name: editName, details: editDetails }
-            : p
-        )
-      );
-
+    if (await handleUpdate(editItem, { name: editName, details: editDetails })) {
       setShowEditModal(false);
-    } catch (err) {
-      console.error(err);
-      alert("حدث خطأ أثناء تحديث الأطراف الصناعية");
     }
   }
 
@@ -124,54 +98,31 @@ export default function InventoryPage() {
     setShowConfirm(true);
   }
 
-  async function confirmDelete(count?: number) {
+  async function confirmDelete() {
     if (!selectedItem) return;
-
     try {
-      await fetch(`${API_BASE}/api/prosthetics/delete`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: selectedItem.name,
-          details: selectedItem.details,
-          count: count ?? selectedItem.quantity, // if no count, delete all
-        }),
-      });
-
-      // Remove from UI immediately
+      await postForm("/api/prosthetics/delete", { id: selectedItem.id });
       setItems((prev) => prev.filter((i) => i.id !== selectedItem.id));
       setShowConfirm(false);
-    } catch (err) {
-      console.error(err);
+    } catch {
       alert("حدث خطأ أثناء الحذف");
     }
   }
 
   async function handleUpdate(
     item: InventoryItem,
-    updates: Partial<InventoryItem>
+    updates: Partial<Pick<InventoryItem, "name" | "details" | "quantity">>
   ) {
     try {
-      await fetch(`${API_BASE}/api/prosthetics/update`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          oldName: item.name,
-          details: item.details,
-          newName: updates.name ?? item.name,
-          newDetails: updates.details ?? item.details,
-          quantity: updates.quantity ?? item.quantity,
-        }),
+      const saved = await postForm<InventoryItem>("/api/prosthetics/update", {
+        id: item.id,
+        ...updates,
       });
-
-      setItems((prev) =>
-        prev.map((p) => (p.id === item.id ? { ...p, ...updates } : p))
-      );
-    } catch (err) {
-      console.error(err);
+      setItems((prev) => prev.map((p) => (p.id === item.id ? { ...p, ...saved } : p)));
+      return true;
+    } catch {
       alert("حدث خطأ أثناء تحديث الأطراف الصناعية");
+      return false;
     }
   }
 
@@ -217,6 +168,7 @@ export default function InventoryPage() {
                     </td>
                     <td className="p-3 font-semibold flex items-center gap-2">
                       <button
+                        disabled={it.quantity <= 0}
                         onClick={() =>
                           handleUpdate(it, { quantity: it.quantity - 1 })
                         }
