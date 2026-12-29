@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, postForm, putForm } from "@/lib/api";
 import { IMAGE_TYPES, uploadFile } from "@/lib/upload";
 import { useParams } from "next/navigation";
 
@@ -90,21 +90,13 @@ export default function CampaignsPage() {
       image: imageKey,
     };
 
-    const url = selectedCampaign
-      ? `${API_BASE}/api/campaigns/${selectedCampaign.id}`
-      : `${API_BASE}/api/campaigns`;
-
-    const method = selectedCampaign ? "PUT" : "POST";
-
-    fetch(url, {
-      method,
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    })
-      .then((res) => res.json())
-      .then(() => window.location.reload())
-      .catch(console.error);
+    try {
+      if (selectedCampaign) await putForm(`/api/campaigns/${selectedCampaign.id}`, payload);
+      else await postForm("/api/campaigns", payload);
+      window.location.reload();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "تعذر حفظ الحملة");
+    }
   }
 
   return (

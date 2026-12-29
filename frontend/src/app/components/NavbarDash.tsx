@@ -21,8 +21,12 @@ export default function NavbarDash() {
   const logout = async () => {
     setDropdownOpen(false);
 
-    await endSession();
-    router.push('/pages/auth/login');
+    try {
+      await endSession();
+      router.push('/pages/auth/login');
+    } catch {
+      alert('تعذر تسجيل الخروج. تحقق من الاتصال وحاول مرة أخرى.');
+    }
   };
 
   return (

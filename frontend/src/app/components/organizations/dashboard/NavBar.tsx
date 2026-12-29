@@ -12,8 +12,12 @@ export default function NavBar({ orgId, orgName = "المؤسسة" }: Props) {
   const router = useRouter();
 
   const logout = async () => {
-    await endSession();
-    router.push("/pages/auth/login");
+    try {
+      await endSession();
+      router.push("/pages/auth/login");
+    } catch {
+      alert('تعذر تسجيل الخروج. تحقق من الاتصال وحاول مرة أخرى.');
+    }
   };
 
   useEffect(() => {
