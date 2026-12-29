@@ -271,14 +271,14 @@ export default function RequestPage() {
                     <dd className="wrap-anywhere font-semibold">{value}</dd>
                   </div>
                   <dd>
-                    <button
-                      type="button"
+                    <Button
+                      look="link"
                       onClick={() => go(to)}
-                      className="min-h-11 px-2 text-blue underline"
+                      className="px-2 font-normal"
                       aria-label={`تعديل ${name}`}
                     >
                       تعديل
-                    </button>
+                    </Button>
                   </dd>
                 </div>
               ))}

@@ -95,19 +95,19 @@ function DonateForm({ campaign, onClose, onPaid }: Props) {
       </p>
       <div className="grid grid-cols-4 gap-2">
         {SUGGESTED.map((value) => (
-          <button
+          <Button
             key={value}
-            type="button"
+            look="line"
             aria-pressed={dollars === value}
             aria-label={money(value)}
             onClick={() => {
               setAmount(String(value));
               setAmountError(undefined);
             }}
-            className="min-h-12 rounded-lg border-2 border-field font-semibold aria-pressed:border-blue aria-pressed:bg-soft"
+            className="border-input px-1"
           >
             <bdi dir="ltr">${value}</bdi>
-          </button>
+          </Button>
         ))}
       </div>
       <Input

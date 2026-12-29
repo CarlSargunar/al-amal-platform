@@ -1,41 +1,31 @@
 import Link from "next/link";
 import type { ComponentProps } from "react";
+import { Button as Base } from "@/components/ui/button";
 
-const looks = {
-  main: "bg-blue text-white border-blue hover:bg-blue-dark hover:border-blue-dark",
-  line: "bg-white text-navy border-navy hover:bg-soft",
-  danger: "bg-white text-red border-red hover:bg-red-soft",
-};
-const base =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border-2 px-6 py-2 text-center font-semibold no-underline disabled:opacity-60";
+const variants = { main: "default", line: "outline", danger: "destructive", link: "link" } as const;
+type Look = keyof typeof variants;
 
-type Look = keyof typeof looks;
+const styleOf = (look: Look) => ({ variant: variants[look], size: look === "link" ? "text" : "default" }) as const;
 
+// shadcn's button, with the waiting state that every form here needs.
 export default function Button({
   look = "main",
   busy = false,
   busyText = "لحظة من فضلك",
-  className = "",
   children,
   ...props
 }: ComponentProps<"button"> & { look?: Look; busy?: boolean; busyText?: string }) {
   return (
-    <button
-      type="button"
-      {...props}
-      disabled={busy || props.disabled}
-      aria-busy={busy || undefined}
-      className={`${base} ${looks[look]} ${className}`}
-    >
+    <Base type="button" {...styleOf(look)} {...props} disabled={busy || props.disabled} aria-busy={busy || undefined}>
       {busy ? busyText : children}
-    </button>
+    </Base>
   );
 }
 
-export function ButtonLink({
-  look = "main",
-  className = "",
-  ...props
-}: ComponentProps<typeof Link> & { look?: Look }) {
-  return <Link {...props} className={`${base} ${looks[look]} ${className}`} />;
+export function ButtonLink({ look = "main", className, ...props }: ComponentProps<typeof Link> & { look?: Look }) {
+  return (
+    <Base asChild {...styleOf(look)} className={className}>
+      <Link {...props} />
+    </Base>
+  );
 }
