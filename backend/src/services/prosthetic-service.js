@@ -1,68 +1,14 @@
 import prisma from "../config/db.js";
 
-export const createProsthetic = async (name, details, org_id, quantity) => {
-  if (!name || !org_id) throw new Error("Missing required fields");
+export const createProsthetic = (org_id, { name, details, quantity }) =>
+  prisma.prosthetic_Inventory.create({ data: { name, details, quantity, org_id } });
 
-  return prisma.prosthetic_Inventory.create({
-    data: {
-      name,
-      details,
-      org_id: Number(org_id),
-      quantity,
-    },
-  });
-};
+// The organization is part of the WHERE, so another one's item is simply not found.
+export const updateProsthetic = (id, org_id, data) =>
+  prisma.prosthetic_Inventory.update({ where: { id, org_id }, data });
 
-export async function deleteProsthetic(orgId, name, details, count = 1) {
-  const parsedDetails =
-    typeof details === "string" ? JSON.parse(details) : details;
-
-  const items = await prisma.prosthetic_Inventory.findMany({
-    where: {
-      org_id: orgId,
-      name,
-      details: { equals: parsedDetails },
-    },
-    take: count,
-  });
-
-  const ids = items.map((i) => i.id);
-
-  if (ids.length === 0) return [];
-
-  return prisma.prosthetic_Inventory.deleteMany({
-    where: { id: { in: ids } },
-  });
-}
-
-export const updateProsthetic = async (
-  orgId,
-  oldName,
-  details,
-  newName,
-  newDetails,
-  quantity
-) => {
-  if (!oldName || !newName) throw new Error("Missing required fields");
-
-  const parsedDetails =
-    typeof details === "string" ? JSON.parse(details) : details;
-  const parsedNewDetails =
-    typeof newDetails === "string" ? JSON.parse(newDetails) : newDetails;
-
-  return prisma.prosthetic_Inventory.updateMany({
-    where: {
-      org_id: orgId,
-      name: oldName,
-      details: { equals: parsedDetails },
-    },
-    data: {
-      name: newName,
-      details: parsedNewDetails,
-      quantity,
-    },
-  });
-};
+export const deleteProsthetic = (id, org_id) =>
+  prisma.prosthetic_Inventory.delete({ where: { id, org_id } });
 
 export const getGrantedProstheticsByOrg = async (orgId) => {
   return prisma.prosthetic_Inventory.findMany({

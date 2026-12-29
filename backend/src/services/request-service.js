@@ -47,6 +47,7 @@ export const getRecentRequestsAll = (limit, search) => {
 };
 
 const notFound = () => new CustomError({ message: "Not found", status: 404 });
+const outOfStock = () => new CustomError({ message: "هذا الطرف غير متوفر في المخزون", status: 409 });
 
 // An organization can claim an unassigned pending request, and can only change
 // requests it has already claimed. The ownership check is part of the UPDATE, so
@@ -63,16 +64,10 @@ export const updateRequestStatus = async (id, orgId, status, inventoryId) => {
       }
     }
 
-    if (inventoryId != null) {
-      const item = await tx.prosthetic_Inventory.updateMany({
-        where: { id: inventoryId, org_id: orgId },
-        data: { is_granted: true },
-      });
-      if (item.count === 0) throw notFound();
-    }
-
+    // Once an item has been given, the request can't change any more. Otherwise a
+    // second click would give, and count, a second item.
     const updated = await tx.request.updateMany({
-      where: { id, organization_id: orgId },
+      where: { id, organization_id: orgId, inventory_id: null },
       data: {
         status,
         ...(inventoryId != null ? { inventory_id: inventoryId } : {}),
@@ -81,6 +76,18 @@ export const updateRequestStatus = async (id, orgId, status, inventoryId) => {
       },
     });
     if (updated.count === 0) throw notFound();
+
+    if (inventoryId != null) {
+      const taken = await tx.prosthetic_Inventory.updateMany({
+        where: { id: inventoryId, org_id: orgId, quantity: { gt: 0 } },
+        data: { quantity: { decrement: 1 }, is_granted: true },
+      });
+      // Throwing undoes the request update as well.
+      if (taken.count === 0) {
+        const own = await tx.prosthetic_Inventory.count({ where: { id: inventoryId, org_id: orgId } });
+        throw own ? outOfStock() : notFound();
+      }
+    }
 
     return tx.request.findUnique({ where: { id }, select: requestFields });
   });
