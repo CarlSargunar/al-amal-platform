@@ -14,7 +14,7 @@ The UI is in Arabic (RTL). Sign-in is passwordless: an email OTP or a magic link
 
 | Layer    | Stack |
 |----------|-------|
-| Frontend | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS 4, react-hook-form + Zod, Stripe Elements |
+| Frontend | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui, Stripe Elements |
 | Backend  | Node.js 20+, Express 5 (ES modules), Prisma 6, JWT in an HTTP-only cookie, Nodemailer (Gmail SMTP) |
 | Data     | PostgreSQL (Supabase or Neon), S3-compatible object storage for files (AWS S3 or Supabase Storage) |
 | Payments | Stripe Payment Intents |
@@ -40,12 +40,16 @@ al-amal-platform/
 │   └── .env.example
 └── frontend/
     ├── src/app/
-    │   ├── page.tsx                  # landing page
-    │   ├── pages/auth/               # login (OTP), magic link, choose role
-    │   ├── pages/forms/              # patient / organization / donor onboarding
-    │   ├── pages/dashboards/         # patient, donor, organization dashboards
-    │   ├── components/  hooks/  validation/
-    ├── src/lib/api.ts                # API_BASE + fetch helpers
+    │   ├── page.tsx                  # home
+    │   ├── login/  welcome/          # code or magic link, then choose a role
+    │   ├── patient/                  # request form, progress
+    │   ├── donor/                    # campaigns, donation dialog, my donations
+    │   ├── organization/             # registration, requests, stock, campaigns
+    │   └── globals.css               # the colours: the only ones Tailwind knows here
+    ├── src/components/ui/            # shadcn/ui, in the colours and sizes of this app
+    ├── src/components/               # Button, Field, Dialog, Table… built on it, with the Arabic text
+    ├── src/lib/                      # API helpers, session, Arabic labels
+    ├── next.config.ts                # redirects from the old /pages/… addresses
     └── .env.example
 ```
 
@@ -58,9 +62,9 @@ The full schema is in [backend/prisma/schema.prisma](backend/prisma/schema.prism
 
 ## API overview
 
-All routes are under `/api`. Authenticated routes read the JWT from the `token` cookie, so browser calls need `credentials: "include"`.
+All routes are under `/api`. Browsers call them on the **frontend's** domain, and [frontend/src/middleware.ts](frontend/src/middleware.ts) passes them on to the backend. The login JWT is in the `token` cookie, which is first-party, `HttpOnly` and `SameSite=Lax`.
 
-Everything needs a login except `health`, `otp`, `logout`, `patient/prosthetic` and `stripe/webhook`, which checks Stripe's signature instead. The guards are in [backend/src/middlewares/authorize.js](backend/src/middlewares/authorize.js): role and status come from the database, not the token, and user and organization ids come from the session, not the request. No login returns `401`; someone else's data returns `403` or `404`.
+Everything needs a login except `health`, `otp`, `logout`, `patient/prosthetic` and `stripe/webhook`, which checks Stripe's signature instead. The guards are in [backend/src/middlewares/authorize.js](backend/src/middlewares/authorize.js): role and status come from the database, not the token, and user and organization ids come from the session, not the request. No login returns `401`; someone else's data returns `403` or `404`. An organization that isn't approved gets `403` with the code `ORGANIZATION_NOT_APPROVED` on every route that involves patients, stock or campaigns.
 
 | Prefix | Purpose |
 |--------|---------|
@@ -76,7 +80,21 @@ Everything needs a login except `health`, `otp`, `logout`, `patient/prosthetic` 
 | `/api/donor` | Onboarding form, campaign feed, create payment, my donations |
 | `POST /api/stripe/webhook` | Called by Stripe. Records a donation once its payment succeeds |
 
-File uploads use pre-signed S3 URLs: the backend signs, and the browser uploads straight to the bucket.
+File uploads use pre-signed S3 URLs: the backend signs, and the browser uploads straight to the bucket. Only PDF, JPEG and PNG up to 10 MB are accepted. The backend checks the stored file before it saves the key.
+
+## Approving organizations
+
+A new organization is `PENDING` and sees no patients until you approve it. There is no approval page or API route: you run a script on your own computer, with the production `DATABASE_URL` set in that terminal only.
+
+```bash
+cd backend
+npm run org -- list              # every organization and its state
+npm run org -- documents 12      # links to its certificates, valid for 5 minutes
+npm run org -- approve 12        # asks you to type yes
+npm run org -- reject 12         # also withdraws an earlier approval
+```
+
+Check the documents and call the organization on a number you found yourself before you approve it. `documents` also needs the storage variables.
 
 ---
 
@@ -132,12 +150,12 @@ Check it: `curl http://localhost:5000/api/health`.
 
 ```bash
 cd frontend
-cp .env.example .env.local    # set NEXT_PUBLIC_API_URL=http://localhost:5000
+cp .env.example .env.local    # set API_ORIGIN=http://localhost:5000
 npm install
 npm run dev                   # http://localhost:3000
 ```
 
-The backend always allows `http://localhost:*` origins, so no CORS setup is needed locally.
+The browser calls the API through the frontend, so no CORS setup is needed.
 
 ### Environment variables
 
@@ -148,32 +166,34 @@ The backend always allows `http://localhost:*` origins, so no CORS setup is need
 | `DATABASE_URL` | yes | Pooled Postgres URL (e.g. Supabase port 6543 with `?pgbouncer=true`) |
 | `DIRECT_URL` | yes | Direct Postgres URL (port 5432), used by migrations |
 | `JWT_SECRET` | yes | Long random string |
-| `CORS_ORIGINS` | prod | Comma-separated allowed origins, e.g. `https://al-amal-frontend.vercel.app` |
+| `CORS_ORIGINS` | prod | Comma-separated allowed origins, e.g. `https://your-frontend.example.com` |
 | `FRONTEND_BASE_URL` | yes | Used to build magic-link URLs in emails |
+| `PROXY_SECRET` | prod | Long random string, the same in both projects. Without it, all visitors share one rate limit |
 | `EMAIL_USER`, `EMAIL_PASS` | yes | Gmail address + 16-character app password |
 | `SMTP_HOST`, `SMTP_PORT` | no | Default to Gmail, `smtp.gmail.com:587` |
 | `STRIPE_SECRET_KEY` | payments | `sk_test_…` / `sk_live_…`. Without it, only payment routes fail |
 | `STRIPE_WEBHOOK_SECRET` | payments | `whsec_…`. Without it, donors are charged but no donation is recorded |
 | `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_BUCKET_NAME` | uploads | Storage credentials |
 | `S3_ENDPOINT` | no | Set only for S3-compatible storage such as Supabase; leave empty for AWS |
-| `NODE_ENV` | prod | Set to `production`, so cookies are `Secure; SameSite=None` (needed across domains) |
+| `NODE_ENV` | prod | Set to `production`, so cookies are `Secure` and localhost is not allowed by CORS |
 | `PORT` | no | Local port, default `5000` |
 
 **Frontend** (`frontend/.env.local`):
 
 | Variable | Notes |
 |----------|-------|
-| `NEXT_PUBLIC_API_URL` | Backend base URL, no trailing slash |
+| `API_ORIGIN` | Backend base URL, no trailing slash. Used by the Next.js server only |
+| `PROXY_SECRET` | The same value as in the backend |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `pk_test_…` / `pk_live_…` |
 
-`NEXT_PUBLIC_*` values are baked in at build time. Redeploy the frontend after you change them.
+These values are fixed at build time. Redeploy the frontend after you change them.
 
 ### Donations
 
-Donations are recorded only by the Stripe webhook, never by the browser. To receive events locally, run the [Stripe CLI](https://docs.stripe.com/stripe-cli) and put the `whsec_…` secret it prints in `STRIPE_WEBHOOK_SECRET`:
+Donations are recorded only by the Stripe webhook, never by the browser. Refunds made in Stripe lower the campaign total the same way. To receive events locally, run the [Stripe CLI](https://docs.stripe.com/stripe-cli) and put the `whsec_…` secret it prints in `STRIPE_WEBHOOK_SECRET`:
 
 ```bash
-stripe listen --events payment_intent.succeeded --forward-to localhost:5000/api/stripe/webhook
+stripe listen --events payment_intent.succeeded,charge.refunded --forward-to localhost:5000/api/stripe/webhook
 ```
 
 ### Tests
@@ -207,20 +227,20 @@ The repo is a monorepo, so it is deployed as **two Vercel projects** connected t
    DATABASE_URL="<prod pooled url>" DIRECT_URL="<prod direct url>" npx prisma migrate deploy
    ```
 
-6. In the Stripe dashboard, add a webhook endpoint for `https://<backend-domain>/api/stripe/webhook` with the `payment_intent.succeeded` event. Set its signing secret as `STRIPE_WEBHOOK_SECRET` and redeploy.
+6. In the Stripe dashboard, add a webhook endpoint for `https://<backend-domain>/api/stripe/webhook` with the `payment_intent.succeeded` and `charge.refunded` events. Use the backend's own domain here, not the frontend's. Set its signing secret as `STRIPE_WEBHOOK_SECRET` and redeploy.
 
 ### Frontend project
 
 1. **Add New → Project** → import the same repo again.
 2. **Root Directory:** `frontend`. **Framework Preset:** Next.js (detected automatically).
-3. **Environment Variables:** `NEXT_PUBLIC_API_URL=https://<backend-domain>` and `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`.
+3. **Environment Variables:** `API_ORIGIN=https://<backend-domain>`, `PROXY_SECRET` and `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`.
 4. Deploy.
 
 ### Wire the two together
 
 - Backend `CORS_ORIGINS` and `FRONTEND_BASE_URL` = frontend URL. Redeploy the backend after you change them.
-- Frontend `NEXT_PUBLIC_API_URL` = backend URL. Redeploy the frontend after you change it.
-- The auth cookie is cross-site (`SameSite=None; Secure`), so both sites must be served over HTTPS. Vercel does this by default.
+- Frontend `API_ORIGIN` = backend URL, and the same `PROXY_SECRET` in both projects. Redeploy the frontend after you change it.
+- The auth cookie is `Secure`, so the frontend must be served over HTTPS. Vercel does this by default.
 
 ### Deployment protection
 
@@ -232,7 +252,9 @@ Preview deployments (`*-<hash>-<team>.vercel.app`) sit behind Vercel Authenticat
 |---------|--------------|
 | `500 FUNCTION_INVOCATION_FAILED` on every `/api` route | The function crashed at startup. Open **Logs** on the backend project. Check for missing environment variables and that `prisma generate` ran |
 | `Origin … not allowed by CORS` | The frontend URL is missing from `CORS_ORIGINS` |
-| Signed in, but the next request says `token missing` | `NODE_ENV` is not `production` on the backend (cookie isn't `SameSite=None; Secure`), or the frontend is calling over HTTP |
+| Signed in, but the next request says `token missing` | The frontend is served over HTTP, or something calls the backend's domain directly instead of `/api` on the frontend |
+| Many visitors get `429` at the same time | `PROXY_SECRET` is missing, or not the same in both projects |
+| An organization sees "طلبكم قيد المراجعة" | It isn't approved yet. See [Approving organizations](#approving-organizations) |
 | Magic link points to localhost | `FRONTEND_BASE_URL` is not set on the backend |
 | Payments succeed but no donation appears | The Stripe webhook is missing or its secret is wrong. Check failed deliveries in the Stripe dashboard. Resend them once it is fixed: repeats are not counted twice |
 | `relation "…" does not exist` | Migrations were never applied to the production database |
@@ -247,6 +269,7 @@ Preview deployments (`*-<hash>-<team>.vercel.app`) sit behind Vercel Authenticat
 | backend | `npm start` | Express without reload |
 | backend | `npm test` | API tests, needs `TEST_DATABASE_URL` |
 | backend | `npm run seed` | Insert sample data |
+| backend | `npm run org -- list` | List, approve and reject organizations |
 | backend | `npx prisma studio` | Browse the database |
 | frontend | `npm run dev` | Next.js dev server on 3000 |
 | frontend | `npm run build` | Production build (type-check + lint) |

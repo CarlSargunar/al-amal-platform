@@ -6,7 +6,6 @@ export const getMyDonationsController = async (req, res, next) => {
         const donations = await getMyDonationsService(userId);
         res.status(200).json({ donations });
     } catch (err) {
-        console.error('error fetching my donations:', err);
         next(err);
     }
 }

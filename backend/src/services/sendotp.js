@@ -1,3 +1,4 @@
+import { logError } from '../utils/log.js';
 import { transporter } from '../config/mailer.js';
 
 export const sendOTP = (email, code, magicLink) => {
@@ -16,10 +17,9 @@ export const sendOTP = (email, code, magicLink) => {
       },
       (err, info) => {
         if (err) {
-          console.error('error sending OTP:', err);
+          logError('error sending OTP', err);
           return reject(new Error('failed to send OTP'));
         }
-        console.log(`OTP sent to ${email}`);
         resolve(info);
       }
     );

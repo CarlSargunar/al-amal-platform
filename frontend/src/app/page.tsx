@@ -1,161 +1,79 @@
-import Navbar from './components/landing/Navbar';
-import { User, Building, Heart, Phone, Mail } from 'lucide-react';
-import WhoCard from './components/landing/WhoCard';
-import Link from 'next/link';
+import Link from "next/link";
+import { ButtonLink } from "@/components/Button";
+import Footprints, { type Stage } from "@/components/Footprints";
+import Header from "@/components/Header";
+
+const steps = [
+  { title: "تسجّل طلبك", text: "تكتب بياناتك وترفع تقريرك الطبي. يمكنك تصويره بالهاتف." },
+  { title: "تراجعه مؤسسة", text: "لا يصل طلبك إلا إلى مؤسسات تحققنا منها ووافقنا عليها." },
+  { title: "يُخصَّص لك طرف", text: "تختار المؤسسة الطرف المناسب لحالتك من مخزونها." },
+  { title: "تستلم الطرف", text: "تتابع حالة طلبك في صفحتك حتى التسليم." },
+];
+const way: Stage[] = ["now", "now", "now", "now", "done"];
+
 export default function Home() {
   return (
-    <div>
-      <Navbar />
-      <section
-        id="home"
-        className="relative flex flex-col items-center justify-center text-center h-screen bg-cover bg-center"
-        style={{
-          backgroundImage: "url('/backgroung1.png')",
-        }}
-      >
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(to top, rgba(147,187,253,0.4), rgba(255,255,255,0.4))',
-          }}
-        ></div>
-
-        <div className="relative z-10 mt-20">
-          <h1 className="text-black font-bold text-4xl pb-2">
-            معا لنعيد الحياة بخطوة جديدة
-          </h1>
-          <p className="text-black pb-10">
-            منصة انسانية تربط المرضى بالمؤسسات والمتبرعين لمد يد العون بموثوقية
-            وشفافية
-          </p>
-          <Link
-            href={'/pages/auth/login'}
-            className="inline-block bg-blue-500 text-white pr-6 pl-6 text-center py-2 rounded-lg hover:bg-blue-600 hover:scale-105 transition duration-300 ease-in-out transform cursor-pointer"
-          >
-            انضم الآن
-          </Link>
-        </div>
-      </section>
-
-      <section
-        id="about"
-        className="grid justify-center text-center pt-15 pb-40 bg-gray-100"
-      >
-        <h1 className="text-black font-bold text-3xl pb-2">من نحن</h1>
-        <p className="text-gray-700 pb-4">
-          نحن منصة شاملة تجمع بين المرضى والمؤسسات الطبية والمتبرعين في بيئة
-          امنة وموثوقة
-        </p>
-        <div className="relative z-10 flex mt-6 justify-center flex-wrap flex-row-reverse">
-          <WhoCard
-            icon={<User size={32} />}
-            title="المرضى"
-            description="تسجيل احتياجاتهم الطبية والحصول على المساعدة من خلال منصة امنة وسهلة الاستخدام"
-            backgroundColor="#3B82F6"
-            width="330px"
-          />
-          <WhoCard
-            icon={<Building size={32} />}
-            title="المؤسسات"
-            description="ادارة المرضى والمخزون الطبي بكفاءة عالية وتقديم الخدمات الصحية المتخصصة"
-            backgroundColor="#3B82F6"
-            width="330px"
-          />
-          <WhoCard
-            icon={<Heart size={32} />}
-            title="المتبرعين"
-            description="دعم امن وشفاف للمرضى المحتاجين مع ضمان وصول المساعدة لمستحقيها بطريقة موثوقة"
-            backgroundColor="#3B82F6"
-            width="330px"
-          />
-        </div>
-      </section>
-      <section id="Why" className="grid justify-center text-center pt-15 pb-40">
-        <h1 className="text-black font-bold text-3xl pb-2">
-          لماذا منصة الامل؟{' '}
-        </h1>
-        <p className="text-gray-700 pb-4">
-          نقدم حلولا مبتكرة وموثوقة لضمان وصول المساعدة الطبيبة لكل من يحتاجها
-        </p>
-        <div className=" z-10 flex mt-6 justify-center ">
-          <WhoCard
-            icon={<Heart size={32} />}
-            title="الشفافية الكاملة"
-            description="تتبع كامل للتبرعات والمساعدات مع تقارير دورية واضحة"
-            backgroundColor="#047854"
-            width="250px"
-          />
-          <WhoCard
-            icon={<Heart size={32} />}
-            title="سهولة الاستخدام"
-            description="واجهة بسيطة وسهلة تناسب جميع الفئات العمرية والتقنية"
-            backgroundColor="#047854"
-            width="250px"
-          />
-          <WhoCard
-            icon={<Heart size={32} />}
-            title="الامان والحماية"
-            description="حماية عالية للبيانات الشخصية والمالية مع اعلى معايير الامان"
-            backgroundColor="#047854"
-            width="250px"
-          />
-          <WhoCard
-            icon={<Heart size={32} />}
-            title="التاثير الحقيقي"
-            description="نتائج ملموسة وتغيير حقيقي في حياة المرضى والمحتاجين"
-            backgroundColor="#047854"
-            width="250px"
-          />
-        </div>
-      </section>
-      <section
-        id="start"
-        className="flex flex-col items-center justify-center text-center py-20"
-        style={{ background: 'linear-gradient(135deg, #3B82F6, #10B981)' }}
-      >
-        <h1 className="text-white font-bold text-3xl pb-2">
-          كن جزءا من التغيير
-        </h1>
-        <p className="text-white pb-4">
-          ساعد من يحتاجك اليوم وكن سببا في اعادة الامل والحياة لمن فقدها
-        </p>
-        <Link
-          href={'/pages/auth/login'}
-          className="bg-white text-[#3B82F6] w-28 text-center py-2 rounded-lg transition-transform duration-300 ease-in-out hover:scale-105  cursor-pointer"
-        >
-          ابدا رحلتك معنا
+    <>
+      <Header>
+        <Link href="/login" className="inline-flex min-h-11 items-center">
+          تسجيل الدخول
         </Link>
-      </section>
-      <footer className="text-right pl-10 pr-10 mt-10">
-        <h1 className="text-black font-bold text-xl pb-2">منصة الامل</h1>
-        <div className="flex justify-between">
-          <div className="text-gray-700 pb-4 flex flex-col items-end gap-2">
-            <div className="flex items-center gap-2 flex-row-reverse">
-              <Phone
-                size={14}
-                className="text-gray-500 rounded-2xl w-6 h-6 p-1"
-              />
-              <span>+970 59 123 4567</span>
+      </Header>
+      <main id="main">
+        <section className="mx-auto flex max-w-6xl flex-col gap-7 px-5 pb-10 pt-6 sm:px-8 md:flex-row md:items-end md:justify-between md:gap-16 md:pb-6 md:pt-14">
+          <h1 className="max-w-2xl text-[2.125rem] leading-[1.35] md:text-5xl md:leading-[1.35]">
+            نوصلك بمؤسسة توفّر لك طرفاً صناعياً، خطوة بخطوة.
+          </h1>
+          <div className="flex shrink-0 flex-col gap-3 md:w-80">
+            <ButtonLink href="/login?as=patient" className="min-h-14 text-lg">
+              أحتاج طرفاً صناعياً
+            </ButtonLink>
+            <ButtonLink href="/login?as=donor" look="line" className="min-h-14 text-lg">
+              أريد التبرع
+            </ButtonLink>
+          </div>
+        </section>
+
+        <section
+          aria-labelledby="steps"
+          className="mx-auto grid max-w-7xl grid-cols-[5.25rem_minmax(0,1fr)] gap-x-4 px-5 pb-8 sm:px-8 md:block md:px-0 md:pb-16"
+        >
+          <h2 id="steps" className="sr-only">
+            من الطلب إلى الاستلام
+          </h2>
+          <Footprints trail="tall" stages={way} className="w-21 md:hidden" />
+          <Footprints trail="wide" stages={way} className="hidden w-full md:block" />
+          <ol className="flex flex-col justify-between md:mx-auto md:grid md:max-w-6xl md:grid-cols-4 md:gap-10 md:px-8 md:pt-4">
+            {steps.map(({ title, text }) => (
+              <li key={title} className="group min-h-40 md:min-h-0">
+                <h3 className="text-[1.3125rem] group-last:text-green">{title}</h3>
+                <p className="mt-1 text-mute">{text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="bg-soft">
+          <div className="mx-auto grid max-w-6xl gap-7 px-5 py-8 sm:px-8 md:grid-cols-2 md:gap-10 md:py-14">
+            <div>
+              <h2 className="mb-1 text-[1.375rem] md:text-2xl">من يرى بياناتك؟</h2>
+              <p className="max-w-lg">لا يرى المتبرعون بياناتك الطبية. تظهر فقط للمؤسسات التي وافقنا عليها.</p>
             </div>
-            <div className="flex items-center gap-2 flex-row-reverse">
-              <Mail
-                size={14}
-                className="text-gray-500 rounded-2xl w-6 h-6 p-1"
-              />
-              <span>info@hope-platform.com</span>
+            <div>
+              <h2 className="mb-1 text-[1.375rem] md:text-2xl">إلى أين يذهب تبرعك؟</h2>
+              <p className="max-w-lg">
+                تختار حملة نشرتها مؤسسة وافقنا عليها، وترى هدفها وما جُمع لها قبل أن تدفع.
+              </p>
             </div>
           </div>
-
-          <p className="text-gray-700 pb-4 w-64 text-right">
-            منصة انسانية تهدف الى ربط المحتاجين بالمساعدة الطبية اللازمة
-          </p>
-        </div>
-        <div className="border-t border-gray-500 my-4"></div>
-        <span className="text-gray-700 text-center block">
-          منصة الامل جميع الحقوق محفوظة
-        </span>
+        </section>
+      </main>
+      <footer className="mx-auto flex max-w-6xl flex-col gap-1 px-5 py-6 text-base sm:px-8 md:flex-row md:items-center md:justify-between">
+        <p className="text-mute">منصة الأمل</p>
+        <Link href="/login?as=organization" className="inline-flex min-h-11 items-center underline">
+          أمثّل مؤسسة أطراف صناعية
+        </Link>
       </footer>
-    </div>
+    </>
   );
 }

@@ -1,33 +1,92 @@
 @import "tailwindcss";
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap');
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* The only colours in the app. Tailwind's own palette is switched off, so a
+   colour outside this list doesn't compile. */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-navy: #1a2954;
+  --color-blue: #1d64d8;
+  --color-blue-dark: #164fae;
+  --color-green: #047854;
+  --color-red: #b42318;
+  --color-red-soft: #fdf0ee;
+  --color-soft: #eef3fc;
+  --color-line: #cbd5e6;
+  --color-field: #7181a5;
+  --color-mute: #4a587c;
+
+  /* The names shadcn's components use for the same colours. */
+  --color-background: var(--color-white);
+  --color-foreground: var(--color-navy);
+  --color-popover: var(--color-white);
+  --color-popover-foreground: var(--color-navy);
+  --color-primary: var(--color-blue);
+  --color-primary-foreground: var(--color-white);
+  --color-muted: var(--color-soft);
+  --color-muted-foreground: var(--color-mute);
+  --color-destructive: var(--color-red);
+  --color-border: var(--color-line);
+  --color-input: var(--color-field);
+  --color-ring: var(--color-blue);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  /* Prefer Cairo globally, fallback to Geist Sans and system */
-  --font-sans: var(--font-cairo), var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-plex-arabic), var(--font-plex-latin), Tahoma, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  color-scheme: light;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background: var(--color-white);
+    color: var(--color-navy);
+    font-size: 1.0625rem;
+    line-height: 1.75;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 600;
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* An open dialog makes the rest of the page ignore taps. The bank's
+     confirmation window, which Stripe opens beside it, still needs them. */
+  iframe[name^="__privateStripe"] {
+    pointer-events: auto;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-blue);
+    outline-offset: 3px;
   }
 }
 
-body {
-  background: white;
-  color: var(--foreground);
-  font-family: 'Cairo', sans-serif;
-  font-family: var(--font-cairo), var(--font-geist-sans), Arial, Helvetica, sans-serif;
-}
-
-.hide-scrollbar::-webkit-scrollbar {
-  display: none;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

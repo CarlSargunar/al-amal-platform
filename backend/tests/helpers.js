@@ -8,12 +8,22 @@ if (!url) throw new Error("Set TEST_DATABASE_URL to a disposable Postgres databa
 
 // Stands in for S3 so nothing leaves the machine. Records the deleted paths.
 export const deletedFiles = [];
+// Any key holds a small PDF, unless a test puts something else (or null) here.
+export const storedFiles = new Map();
+const pdf = { body: Buffer.from("%PDF-1.4 test") };
 const storage = http
   .createServer((req, res) => {
+    const path = decodeURIComponent(req.url.split("?")[0]);
     if (req.method === "DELETE") {
-      deletedFiles.push(decodeURIComponent(req.url.split("?")[0]));
+      deletedFiles.push(path);
+      return res.writeHead(204).end();
     }
-    res.writeHead(204).end();
+    const file = storedFiles.has(path) ? storedFiles.get(path) : pdf;
+    if (!file) return res.writeHead(404).end();
+    if (req.method === "HEAD") {
+      return res.writeHead(200, { "Content-Length": file.size ?? file.body.length }).end();
+    }
+    res.writeHead(206).end(file.body.subarray(0, 8));
   })
   .listen(0, "127.0.0.1");
 await new Promise((resolve) => storage.once("listening", resolve));
@@ -48,13 +58,14 @@ export const unique = (name) => `${name}-${process.pid}-${Date.now()}-${++counte
 export const tokenFor = (user, claims = {}) =>
   jwt.sign({ id: user.id, ...claims }, process.env.JWT_SECRET);
 
-export const api = async (method, path, { as, token, body } = {}) => {
+export const api = async (method, path, { as, token, body, headers } = {}) => {
   const cookie = token ?? (as && tokenFor(as));
   const res = await fetch(`${baseUrl}/api${path}`, {
     method,
     headers: {
       ...(cookie ? { Cookie: `token=${cookie}` } : {}),
       ...(body ? { "Content-Type": "application/json" } : {}),
+      ...headers,
     },
     body: body && JSON.stringify(body),
   });
@@ -63,7 +74,7 @@ export const api = async (method, path, { as, token, body } = {}) => {
   try {
     json = JSON.parse(text);
   } catch {}
-  return { status: res.status, body: json };
+  return { status: res.status, body: json, headers: res.headers };
 };
 
 export const createUser = (role = null, data = {}) =>
@@ -71,7 +82,7 @@ export const createUser = (role = null, data = {}) =>
     data: { username: `${unique("user")}@example.com`, role, ...data },
   });
 
-export const createOrg = async () => {
+export const createOrg = async (approval = "APPROVED") => {
   const user = await createUser("ORGANIZATION", { status: "ACTIVE" });
   const org = await prisma.organization.create({
     data: {
@@ -80,6 +91,7 @@ export const createOrg = async () => {
       type: "test",
       address: {},
       user_id: user.id,
+      approval,
     },
   });
   return { user, org };

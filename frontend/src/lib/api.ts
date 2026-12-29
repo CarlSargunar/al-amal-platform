@@ -1,38 +1,41 @@
-export const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+// The browser calls /api on this site's own domain, and src/middleware.ts passes
+// it on to the backend. That keeps the login cookie first-party.
 
-export async function postForm<T>(path: string, data: object): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
-    body: JSON.stringify(data),
-  });
-  if (!res.ok) {
-    let msg = `Request failed (${res.status})`;
-    try {
-      const data = await res.json();
-      if (data?.message) msg = data.message;
-    } catch {}
-    throw new Error(msg);
+const OFFLINE = "تعذر الوصول إلى المنصة. تحقق من الاتصال وحاول مرة أخرى.";
+const GENERAL = "حدث خطأ غير متوقع. حاول مرة أخرى بعد قليل.";
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string
+  ) {
+    super(message);
   }
-  return (await res.json()) as unknown as T;
 }
 
-export async function putForm<T>(path: string, data: object): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
-    body: JSON.stringify(data),
-  });
-  if (!res.ok) {
-    let msg = `Request failed (${res.status})`;
-    try {
-      const data = await res.json();
-      if (data?.message) msg = data.message;
-    } catch {}
-    throw new Error(msg);
+async function send<T>(method: string, path: string, data?: object): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method,
+      ...(data ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) } : {}),
+    });
+  } catch {
+    throw new ApiError(0, OFFLINE);
   }
-  return (await res.json()) as unknown as T;
+  const body = await res.json().catch(() => null);
+  if (!res.ok) {
+    // Some answers are technical and in English. Only Arabic ones are for users.
+    const text = [body?.message, body?.error].find((m) => typeof m === "string" && /[\u0600-\u06FF]/.test(m));
+    throw new ApiError(res.status, text ?? GENERAL);
+  }
+  return body as T;
 }
+
+export const get = <T>(path: string) => send<T>("GET", path);
+export const post = <T>(path: string, data?: object) => send<T>("POST", path, data);
+export const put = <T>(path: string, data: object) => send<T>("PUT", path, data);
+export const del = <T>(path: string) => send<T>("DELETE", path);
+
+export const errorText = (err: unknown) => (err instanceof ApiError ? err.message : GENERAL);
+

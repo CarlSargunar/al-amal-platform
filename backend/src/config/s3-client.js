@@ -1,13 +1,16 @@
 import { S3Client } from "@aws-sdk/client-s3";
+import { data_config } from "./config.js";
 
 const s3 = new S3Client({
-  region: process.env.AWS_REGION,
-  endpoint: process.env.S3_ENDPOINT || undefined,
-  forcePathStyle: !!process.env.S3_ENDPOINT,
+  region: data_config.region,
+  endpoint: data_config.endpoint || undefined,
+  forcePathStyle: !!data_config.endpoint,
   credentials: {
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+    accessKeyId: data_config.accessKeyId,
+    secretAccessKey: data_config.secretAccessKey,
   },
+  // Otherwise the signed URL demands a checksum that the browser doesn't send.
+  requestChecksumCalculation: "WHEN_REQUIRED",
 });
 
 export default s3;

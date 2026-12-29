@@ -14,7 +14,6 @@ export const getCampaigns = async (req, res, next) => {
         
         res.status(200).json(campaignsWithUrls);
     } catch (err) {
-        console.error("Error fetching campaigns:", err);
         next(err);
     }
 }

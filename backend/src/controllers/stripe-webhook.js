@@ -1,5 +1,5 @@
 import { constructWebhookEvent } from "../services/stripe.js";
-import { recordDonation } from "../services/record-donation.js";
+import { recordDonation, recordRefund } from "../services/record-donation.js";
 
 export const handleStripeWebhook = async (req, res) => {
   let event;
@@ -13,6 +13,8 @@ export const handleStripeWebhook = async (req, res) => {
   // An error here returns 500, so Stripe retries and shows the failed delivery.
   if (event.type === "payment_intent.succeeded") {
     await recordDonation(event.data.object);
+  } else if (event.type === "charge.refunded") {
+    await recordRefund(event.data.object);
   }
 
   res.json({ received: true });

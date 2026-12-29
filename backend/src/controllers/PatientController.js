@@ -5,26 +5,23 @@ import {
   updatePatientInfo,
 } from '../services/PatientService.js';
 import { ProstheticType } from '../generated/prisma/index.js';
-import { deleteReportFile, generatePresignedUrl } from '../services/upload.js';
+import { deleteReportFile } from '../services/upload.js';
+import { assertUploadedFile, createUploadUrl } from '../services/s3-service.js';
 import { isOwnStorageKey } from '../utils/storage-key.js';
 import { CustomError } from '../middlewares/error.js';
 
-const assertOwnReport = (key, userId) => {
+const assertOwnReport = async (key, userId) => {
   if (!isOwnStorageKey(key, 'patients', userId)) {
     throw new CustomError({ message: 'Invalid medical_reports_url', status: 400 });
   }
+  await assertUploadedFile(key);
 };
 
-export const getUploadUrl = (req, res, next) => {
-  const { filename, fileType } = req.body;
-  generatePresignedUrl(req.user.id, filename, fileType)
-    .then(({ url, key }) => {
-      res.json({ url, key });
-    })
-    .catch((err) => next(err));
+export const getUploadUrl = async (req, res) => {
+  res.json(await createUploadUrl('patients', req.user.id, req.body));
 };
 
-export const AddPatient = (req, res, next) => {
+export const AddPatient = async (req, res, next) => {
   const {
     name,
     Phone,
@@ -35,7 +32,7 @@ export const AddPatient = (req, res, next) => {
     disability_percentage,
     medical_reports_url,
   } = req.body;
-  assertOwnReport(medical_reports_url, req.user.id);
+  await assertOwnReport(medical_reports_url, req.user.id);
 
   createPatient({
     user_id: req.user.id,
@@ -88,7 +85,10 @@ export const EditRequestDetails = async (req, res) => {
   if (!patient) throw new CustomError({ message: 'Patient not found', status: 404 });
 
   const newReport = req.body.medical_reports_url;
-  if (newReport !== undefined) assertOwnReport(newReport, req.user.id);
+  // The form may send the current report back unchanged.
+  if (newReport !== undefined && newReport !== patient.medical_reports_url) {
+    await assertOwnReport(newReport, req.user.id);
+  }
 
   const data = await updatePatientInfo(patient.id, req.body);
 

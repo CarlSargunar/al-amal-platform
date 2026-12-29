@@ -90,6 +90,45 @@ describe("create-payment", () => {
   });
 });
 
+const refund = (amount_refunded, payment, data = {}) => ({
+  id: unique("ch"),
+  object: "charge",
+  payment_intent: payment.id,
+  amount: 5000,
+  amount_refunded,
+  metadata: payment.metadata,
+  ...data,
+});
+
+describe("refunds", () => {
+  const options = { type: "charge.refunded" };
+
+  test("a refund lowers the campaign total once, even if Stripe repeats it", async () => {
+    const payment = intent();
+    await sendWebhook(payment);
+    const event = refund(5000, payment);
+    const results = await Promise.all([1, 2, 3].map(() => sendWebhook(event, options)));
+    assert.deepEqual(results, [200, 200, 200]);
+    assert.equal((await state()).total, 0);
+  });
+
+  test("partial refunds add up, and a late older event changes nothing", async () => {
+    const payment = intent();
+    await sendWebhook(payment);
+    await sendWebhook(refund(1050, payment), options);
+    assert.equal((await state()).total, 39);
+    await sendWebhook(refund(3000, payment), options);
+    assert.equal((await state()).total, 20);
+    await sendWebhook(refund(1050, payment), options);
+    assert.equal((await state()).total, 20);
+  });
+
+  test("a refund that arrives before its donation is retried, others are ignored", async () => {
+    assert.equal(await sendWebhook(refund(5000, intent()), options), 500);
+    assert.equal(await sendWebhook(refund(5000, { id: unique("pi"), metadata: {} }), options), 200);
+  });
+});
+
 describe("recording donations", () => {
   test("the browser can't record a donation", async () => {
     const res = await api("POST", "/donor/confirm-donation", {
