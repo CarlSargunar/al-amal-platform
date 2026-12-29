@@ -20,7 +20,6 @@ export const createDonorController = async (req, res, next) => {
 
         res.status(201).json({ message: 'Donor created successfully', donor });
     } catch (err) {
-        console.error('Error in createDonorController:', err);
         next(err);
     }
 };

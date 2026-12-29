@@ -14,7 +14,6 @@ export const assignRoleController = async (req, res,next) => {
             role:updatedUser.role
         })
     } catch (err) {
-        console.error('error in assignRoleController:', err);
         next(err)
         
     }
