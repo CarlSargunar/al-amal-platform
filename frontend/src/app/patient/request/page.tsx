@@ -139,6 +139,8 @@ export default function RequestPage() {
       if (editing) await put("/api/patient/requestDetails", data);
       else await post("/api/patient/register", data);
       toast(editing ? "حفظنا التعديل" : "أرسلنا طلبك");
+      // The review screen is long, and the next page would open at the same height.
+      window.scrollTo(0, 0);
       router.replace("/patient");
     } catch (err) {
       setProblem(errorText(err));

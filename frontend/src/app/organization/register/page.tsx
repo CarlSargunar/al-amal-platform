@@ -64,6 +64,7 @@ export default function OrganizationRegisterPage() {
         registrationCertificate,
         professionalLicense,
       });
+      window.scrollTo(0, 0);
       router.replace("/organization");
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) router.replace("/login");

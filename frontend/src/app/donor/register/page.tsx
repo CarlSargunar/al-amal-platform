@@ -49,6 +49,7 @@ export default function DonorRegisterPage() {
     setProblem(undefined);
     try {
       await post("/api/donor/form", data);
+      window.scrollTo(0, 0);
       router.replace("/donor");
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) router.replace("/login");
