@@ -13,12 +13,13 @@ export const createProsthetic = async (name, details, org_id, quantity) => {
   });
 };
 
-export async function deleteProsthetic(name, details, count = 1) {
+export async function deleteProsthetic(orgId, name, details, count = 1) {
   const parsedDetails =
     typeof details === "string" ? JSON.parse(details) : details;
 
   const items = await prisma.prosthetic_Inventory.findMany({
     where: {
+      org_id: orgId,
       name,
       details: { equals: parsedDetails },
     },
@@ -35,6 +36,7 @@ export async function deleteProsthetic(name, details, count = 1) {
 }
 
 export const updateProsthetic = async (
+  orgId,
   oldName,
   details,
   newName,
@@ -50,6 +52,7 @@ export const updateProsthetic = async (
 
   return prisma.prosthetic_Inventory.updateMany({
     where: {
+      org_id: orgId,
       name: oldName,
       details: { equals: parsedDetails },
     },
@@ -71,8 +74,12 @@ export const getGrantedProstheticsByOrg = async (orgId) => {
     },
     include: {
       requests: {
-        include: {
-          patient: true,
+        select: {
+          patient: {
+            select: {
+              name: true,
+            },
+          },
         },
       },
     },

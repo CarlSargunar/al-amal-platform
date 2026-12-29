@@ -1,7 +1,6 @@
 import prisma from "../config/db.js";
 
 export const createOrganization = async (data) => {
-  console.log("data", data);
   const { user_id, ...rest } = data;
 
   return await prisma.$transaction(async (tx) => {

@@ -1,48 +1,37 @@
+import prisma from "../config/db.js";
 import { createPayment } from "../services/stripe.js";
-import { confirmDonation } from "../services/confirm-donation.js";
 
- const handleCreatePayment = async (req, res) => {
+const handleCreatePayment = async (req, res) => {
     try {
-        const { amount } = req.body;
+        const { amount, campaigns_id } = req.body;
 
-        if (!amount) {
-            return res.status(400).json({ message: "Missing required fields" });
-
+        const campaign = await prisma.campaigns.findUnique({
+            where: { id: campaigns_id },
+            select: { id: true, status: true },
+        });
+        if (!campaign) {
+            return res.status(404).json({ error: "الحملة غير موجودة" });
         }
-        const { paymentIntent } = await createPayment(amount);
+        if (campaign.status !== "ACTIVE") {
+            return res.status(409).json({ error: "هذه الحملة لا تستقبل التبرعات حالياً" });
+        }
 
+        const paymentIntent = await createPayment({
+            amount,
+            donorId: req.user.donor.id,
+            campaignId: campaign.id,
+        });
+
+        // Stripe confirms the payment through the webhook, which records the donation.
         res.status(200).json({
             message: "Payment created successfully",
             clientSecret: paymentIntent.client_secret,
             paymentIntentId: paymentIntent.id,
-
-        })
-
-
-    } catch (err) {
-        console.error('handleCreatePayment error:', err);
-        res.status(500).json({ message: "failed to create payment", error: err.message });
-
-    }
-}
-const handleConfirmDonation = async (req, res) => {
-    try {
-        const { donor_id, campaigns_id, amount, stripePaymentId } = req.body;
-
-        if (!donor_id || !campaigns_id || !amount || !stripePaymentId) {
-            return res.status(400).json({ message: "Missing required fields" });
-        }
-
-        const result = await confirmDonation(donor_id, campaigns_id, amount, stripePaymentId);
-
-        res.status(200).json({
-            message: "Donation confirmed successfully",
-            donation: result.donation,
-            updatedCampaign: result.updatedCampaign,
         });
     } catch (err) {
-        console.error("handleConfirmDonation error:", err);
-        res.status(500).json({ message: "Failed to confirm donation", error: err.message });
+        console.error('handleCreatePayment error:', err);
+        res.status(500).json({ message: "failed to create payment" });
     }
-};
-export { handleCreatePayment, handleConfirmDonation };
+}
+
+export { handleCreatePayment };

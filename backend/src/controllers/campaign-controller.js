@@ -1,5 +1,6 @@
 import {
   getRecentCampaigns,
+  getCampaignForOrg,
   createCampaign,
   updateCampaign,
   deleteCampaign,
@@ -11,6 +12,9 @@ import {
   generatePresignedUrl,
   getSignedUrlForFile,
 } from "../services/s3-service.js";
+import { CustomError } from "../middlewares/error.js";
+import { parseId, parseLimit } from "../utils/params.js";
+import { isOwnStorageKey } from "../utils/storage-key.js";
 
 export const getCampaignUploadUrl = async (req, res) => {
   try {
@@ -20,7 +24,11 @@ export const getCampaignUploadUrl = async (req, res) => {
         .status(400)
         .json({ message: "Filename and contentType required" });
 
-    const { url, key } = await generatePresignedUrl(filename, contentType);
+    const { url, key } = await generatePresignedUrl(
+      req.user.id,
+      filename,
+      contentType
+    );
     res.json({ url, key });
   } catch (err) {
     console.error(err);
@@ -32,7 +40,7 @@ export const getRecentCampaignsHandler = async (req, res) => {
   try {
     const { id } = req.params;
     const { limit } = req.query;
-    const items = await getRecentCampaignsByOrg(id, limit ?? 5);
+    const items = await getRecentCampaignsByOrg(id, parseLimit(limit, 5));
     res.json(items);
   } catch (err) {
     console.error("getRecentCampaignsHandler error:", err);
@@ -43,7 +51,7 @@ export const getRecentCampaignsHandler = async (req, res) => {
 export async function getActiveCampaignsHandler(req, res) {
   try {
     const orgId = req.params.id;
-    const limit = parseInt(req.query.limit) || 3;
+    const limit = parseLimit(req.query.limit, 3);
 
     const campaigns = await getActiveCampaignsByOrg(orgId, limit);
 
@@ -63,8 +71,6 @@ export async function getActiveCampaignsHandler(req, res) {
 export const getCampaignsHandler = async (req, res) => {
   try {
     const orgId = req.params.orgId;
-    console.log("req.params", req.params);
-
     const campaigns = await getRecentCampaigns(orgId);
 
     const campaignsWithUrls = await Promise.all(
@@ -81,44 +87,39 @@ export const getCampaignsHandler = async (req, res) => {
   }
 };
 
-export const createCampaignHandler = async (req, res) => {
-  try {
-    const data = {
-      ...req.body,
-      description: req.body.description || "",
-      image: req.body.image || "",
-      collected_amount: req.body.collected_amount || 0,
-      status: req.body.status || "ACTIVE",
-      start_date: new Date(req.body.start_date),
-      end_date: new Date(req.body.end_date),
-    };
-
-    const newCampaign = await createCampaign(data);
-    res.status(201).json(newCampaign);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Failed to create campaign" });
+const assertOwnImage = (image, userId) => {
+  if (!isOwnStorageKey(image, "organizations", userId)) {
+    throw new CustomError({ message: "Invalid image", status: 400 });
   }
+};
+
+export const createCampaignHandler = async (req, res) => {
+  const { image } = req.body;
+  if (image) assertOwnImage(image, req.user.id);
+
+  const newCampaign = await createCampaign({
+    ...req.body,
+    org_id: req.user.organization.id,
+    collected_amount: 0,
+  });
+  res.status(201).json(newCampaign);
 };
 
 export const updateCampaignHandler = async (req, res) => {
-  try {
-    const id = req.params.id;
-    const updated = await updateCampaign(id, req.body);
-    res.json(updated);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Failed to update campaign" });
-  }
+  const id = parseId(req.params.id);
+  const orgId = req.user.organization.id;
+
+  const campaign = await getCampaignForOrg(id, orgId);
+  if (!campaign) return res.status(404).json({ message: "Campaign not found" });
+
+  // The edit form sends the current key back when the image hasn't changed.
+  const { image } = req.body;
+  if (image && image !== campaign.image) assertOwnImage(image, req.user.id);
+
+  res.json(await updateCampaign(id, orgId, req.body));
 };
 
 export const deleteCampaignHandler = async (req, res) => {
-  try {
-    const id = req.params.id;
-    await deleteCampaign(id);
-    res.json({ message: "Deleted successfully" });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Failed to delete campaign" });
-  }
+  await deleteCampaign(parseId(req.params.id), req.user.organization.id);
+  res.json({ message: "Deleted successfully" });
 };

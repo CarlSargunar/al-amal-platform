@@ -40,6 +40,17 @@ export const useMagicLink = (setError: React.Dispatch<React.SetStateAction<Error
         localStorage.setItem('username', data.username || '');
         localStorage.setItem('status', data.status || '');
 
+        if (data.role === 'ORGANIZATION') {
+          const orgRes = await fetch(
+            `${process.env.NEXT_PUBLIC_API_URL}/api/organizations/by-user/${data.id}`,
+            { credentials: 'include' }
+          );
+          if (orgRes.ok) {
+            const org = await orgRes.json();
+            localStorage.setItem('orgId', org.id.toString());
+          }
+        }
+
         if (data.status === 'PENDING' && !data.role) {
           router.push('/pages/auth/choose-role');
         } else if (data.status === 'PENDING' && data.role) {

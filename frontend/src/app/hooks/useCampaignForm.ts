@@ -21,6 +21,7 @@ export default function useCampaignForm() {
     try {
       const response = await fetch(`${API_BASE}/api/campaigns/upload-url`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ filename: file.name, contentType: file.type }),
       });
@@ -59,7 +60,7 @@ export default function useCampaignForm() {
       return;
     }
 
-    const orgId = localStorage.getItem("id"); // get org_id from localStorage
+    const orgId = localStorage.getItem("orgId");
     if (!orgId) {
       setError("Organization ID not found");
       return;
@@ -73,11 +74,9 @@ export default function useCampaignForm() {
         title,
         description,
         target_amount: targetAmount,
-        collected_amount: 0,
         start_date: startDate,
         end_date: endDate,
         status,
-        org_id: Number(orgId),
         image: imageKey,
       };
 

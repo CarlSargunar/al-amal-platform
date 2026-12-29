@@ -42,8 +42,12 @@ export default function InventoryPage() {
     async function fetchData() {
       try {
         const [inventoryRes, grantedRes] = await Promise.all([
-          fetch(`${API_BASE}/api/prosthetics/${id}/recent/inventory`),
-          fetch(`${API_BASE}/api/prosthetics/organization/${id}/granted`),
+          fetch(`${API_BASE}/api/prosthetics/${id}/recent/inventory`, {
+            credentials: "include",
+          }),
+          fetch(`${API_BASE}/api/prosthetics/organization/${id}/granted`, {
+            credentials: "include",
+          }),
         ]);
 
         const inventoryData: InventoryItem[] = await inventoryRes.json();
@@ -89,6 +93,7 @@ export default function InventoryPage() {
     try {
       await fetch(`${API_BASE}/api/prosthetics/update`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           oldName: editItem.name,
@@ -125,6 +130,7 @@ export default function InventoryPage() {
     try {
       await fetch(`${API_BASE}/api/prosthetics/delete`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: selectedItem.name,
@@ -149,6 +155,7 @@ export default function InventoryPage() {
     try {
       await fetch(`${API_BASE}/api/prosthetics/update`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           oldName: item.name,

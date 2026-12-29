@@ -1,3 +1,7 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
 import { API_BASE } from "@/lib/api";
 
 type RequestItem = {
@@ -20,18 +24,33 @@ const statusArabic: Record<string, string> = {
 };
 
 async function getRecentRequests(orgId: string): Promise<RequestItem[]> {
-  const res = await fetch(`${API_BASE}/api/requests/${orgId}/recent`, {});
+  const res = await fetch(`${API_BASE}/api/requests/${orgId}/recent`, {
+    credentials: "include",
+  });
   if (!res.ok) throw new Error(`Failed to load requests (${res.status})`);
   return res.json();
 }
 
-export default async function RequestsPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-  const items = await getRecentRequests(id);
+// Client-side: the login cookie belongs to the API's domain, so only the browser
+// can send it.
+export default function RequestsPage() {
+  const { id } = useParams<{ id: string }>();
+  const [items, setItems] = useState<RequestItem[] | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    getRecentRequests(id)
+      .then(setItems)
+      .catch((err) => {
+        console.error(err);
+        setFailed(true);
+      });
+  }, [id]);
+
+  if (failed)
+    return <div className="text-center mt-10">تعذر تحميل الطلبات</div>;
+  if (!items)
+    return <div className="text-center mt-10">جاري التحميل...</div>;
 
   return (
     <main dir="rtl" className="space-y-4">

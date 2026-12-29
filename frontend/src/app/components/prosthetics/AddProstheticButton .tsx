@@ -62,7 +62,8 @@ export function AddProstheticButton({ orgId }: { orgId: string }) {
 
     try {
       const resInventory = await fetch(
-        `${API_BASE}/api/prosthetics/${orgId}/recent/inventory`
+        `${API_BASE}/api/prosthetics/${orgId}/recent/inventory`,
+        { credentials: "include" }
       );
       const existingItems: InventoryItem[] = await resInventory.json();
 
@@ -82,10 +83,10 @@ export function AddProstheticButton({ orgId }: { orgId: string }) {
 
       const res = await fetch(`${API_BASE}/api/prosthetics/create`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name,
-          org_id: orgId,
           details,
           quantity: Number(quantity),
         }),

@@ -8,8 +8,13 @@ import {
 
 export const createProstheticHandler = async (req, res) => {
   try {
-    const { name, details, org_id, quantity } = req.body;
-    const newItem = await createProsthetic(name, details, org_id, quantity);
+    const { name, details, quantity } = req.body;
+    const newItem = await createProsthetic(
+      name,
+      details,
+      req.user.organization.id,
+      quantity
+    );
     res.status(201).json(newItem);
   } catch (err) {
     console.error("createProstheticHandler error:", err);
@@ -20,7 +25,12 @@ export const createProstheticHandler = async (req, res) => {
 export const deleteProstheticHandler = async (req, res) => {
   try {
     const { name, details, count } = req.body;
-    const deleted = await deleteProsthetic(name, details, count);
+    const deleted = await deleteProsthetic(
+      req.user.organization.id,
+      name,
+      details,
+      count
+    );
     res.json({ message: "Deleted successfully", deleted });
   } catch (err) {
     console.error("deleteProstheticHandler error:", err);
@@ -32,6 +42,7 @@ export const updateProstheticHandler = async (req, res) => {
   try {
     const { oldName, details, newName, newDetails, quantity } = req.body;
     const updated = await updateProsthetic(
+      req.user.organization.id,
       oldName,
       details,
       newName,

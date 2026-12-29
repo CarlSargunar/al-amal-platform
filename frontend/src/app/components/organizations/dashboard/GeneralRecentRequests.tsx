@@ -28,7 +28,9 @@ async function fetchRequests(search: string = ""): Promise<RequestItem[]> {
   params.append("limit", "5");
   if (search) params.append("search", search);
 
-  const res = await fetch(`${API_BASE}/api/requests/recent?${params}`);
+  const res = await fetch(`${API_BASE}/api/requests/recent?${params}`, {
+    credentials: "include",
+  });
   if (!res.ok) {
     console.error("Failed to fetch requests:", await res.text());
     return [];
@@ -58,12 +60,9 @@ export default function GeneralRecentRequests({ orgId }: { orgId: string }) {
     try {
       const res = await fetch(`${API_BASE}/api/requests/${id}/status`, {
         method: "PUT",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          status: "INPROGRESS",
-          inventory_id: undefined,
-          organization_id: orgId,
-        }),
+        body: JSON.stringify({ status: "INPROGRESS" }),
       });
       window.location.reload();
       if (!res.ok) throw new Error(await res.text());

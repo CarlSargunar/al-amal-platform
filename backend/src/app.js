@@ -14,6 +14,7 @@ import campaignRoutes from "./routes/campaign-routes.js";
 import authRoutes from "./routes/authRoutes.js";
 import requestRoutes from "./routes/request-routes.js";
 import prostheticRouter from "./routes/prosthetic_routes.js";
+import { handleStripeWebhook } from "./controllers/stripe-webhook.js";
 
 const app = express();
 
@@ -32,6 +33,13 @@ app.use(
     },
     credentials: true,
   })
+);
+
+// Before express.json(): the signature covers the raw body.
+app.post(
+  "/api/stripe/webhook",
+  express.raw({ type: "application/json" }),
+  handleStripeWebhook
 );
 
 app.use(express.json());

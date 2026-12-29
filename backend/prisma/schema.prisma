@@ -168,7 +168,7 @@ model Donations {
   amount     Int
   donated_at DateTime @default(now())
   paymentMethod String
-  stripePaymentId String?
+  stripePaymentId String? @unique
 
   donor_id Int
   donor    Donor @relation(fields: [donor_id], references: [id])

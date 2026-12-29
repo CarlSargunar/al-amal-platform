@@ -21,7 +21,9 @@ export default function OrganizationDashboardPage() {
       try {
         console.log("orgId", orgId);
 
-        const res = await fetch(`${API_BASE}/api/organizations/${orgId}`);
+        const res = await fetch(`${API_BASE}/api/organizations/${orgId}`, {
+          credentials: "include",
+        });
         if (!res.ok) throw new Error("Failed to fetch organization");
         const data = await res.json();
         setOrg(data);
